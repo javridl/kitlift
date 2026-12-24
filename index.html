@@ -6,7 +6,7 @@
 <title>Kitlift</title>
 <meta name="description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser.">
 <meta property="og:title" content="Kitlift"><meta property="og:description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser."><meta property="og:image" content="icons/icon-512.png">
-<meta name="theme-color" content="#d2cec4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#fdfdfc">
 <meta name="apple-mobile-web-app-title" content="Kitlift">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -84,8 +84,8 @@ label{display:flex;justify-content:space-between}
 .fader:has(input:focus-visible){outline:2px solid var(--acc)}
 a{color:inherit}
 .out{flex-wrap:wrap}
-.out #keep{order:-1;flex:1 0 100%;border:0;border-bottom:var(--line);background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
-.out:has(#keep:not([hidden])) #vid{background:none;color:inherit}
+.out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
+.out:has(#keep:not([hidden])) #vid,.out:has(#keep:not([hidden])) #mp3{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border:var(--line)}
 .two button+button{border-left:var(--line)}
 /* downloads: one bar, visible from every tab */
@@ -112,6 +112,37 @@ nav button+button{border-left:var(--line)}
   .out{grid-area:o;position:sticky;top:81px;border:0;border-bottom:var(--line)}
   main{grid-area:m;margin:0;width:100%;padding:28px}
 }
+
+/* ---------- e-ink ---------- */
+:root,:root[data-theme]{color-scheme:light;--bg:#fdfdfc;--ink:#121212;--mute:#484846;--off:#cfcfcb;--acc:#121212;--key:#121212;--soft:0 0 5px rgb(0 0 0/.16),0 2px 4px rgb(0 0 0/.2)}
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");text-shadow:0 0 1.5px rgb(0 0 0/.35),0 1px 2px rgb(0 0 0/.14)}
+/* what a slow screen leaves behind from the page before */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,rgb(0 0 0/.09) 4px,transparent 5px) 0 0/15px 15px;-webkit-mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%);mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%)}
+[aria-pressed=true],[aria-selected=true],#pp,.out button{text-shadow:none}
+.kit canvas{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.35))}
+video{filter:grayscale(1) contrast(1.12);box-shadow:var(--soft)}
+#open,#open.again{min-height:52px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--soft)}
+#open.again{min-height:44px;border-width:1px}
+.row,.two,.seg,.pads{background:var(--bg);box-shadow:var(--soft)}
+.row .seg{box-shadow:none}
+#pp{box-shadow:0 0 6px rgb(0 0 0/.25),0 4px 6px rgb(0 0 0/.3)}
+.pad[aria-pressed]{text-shadow:0 0 1.5px rgb(0 0 0/.3)}
+/* downloads first: two solid blocks */
+.out{gap:8px;padding:8px 12px;border-top:var(--line)}
+.out button,.out button+button{border:0}
+#vid,#mp3,#vid:enabled{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:var(--ink);color:var(--bg);font-size:20px;line-height:1.05;text-align:start;box-shadow:0 0 6px rgb(0 0 0/.22),0 3px 6px rgb(0 0 0/.3)}
+#vid[hidden],#mp3[hidden]{display:none!important}
+#vid:active,#mp3:active{transform:translateY(2px);box-shadow:0 1px 2px rgb(0 0 0/.3)}
+#vid:disabled,#mp3:disabled{opacity:1;background:var(--bg);color:#767672;outline:1px dashed #767672;outline-offset:-1px;box-shadow:none}
+.out small{display:block;font-size:13px}
+.out #stop{min-height:60px;border:1px solid var(--ink)}
+main{padding-bottom:calc(var(--pb) + 164px)}
+/* tabs: a thick mark instead of a filled block, so nothing competes with the downloads */
+nav button[aria-selected=true]{background:none;color:var(--ink);box-shadow:inset 0 5px 0 var(--ink)}
+nav button:not([aria-selected=true]){color:var(--mute)}
+@media(min-width:860px){main{padding-bottom:28px}.out{padding:14px 28px;gap:14px}nav button[aria-selected=true]{box-shadow:inset 0 -5px 0 var(--ink)}}
+/* a new panel settles in steps, like a slow refresh */
+@media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:ink .28s steps(4)}@keyframes ink{from{opacity:.15;filter:blur(1.5px)}to{opacity:1;filter:none}}}
 </style>
 </head>
 <body>
@@ -129,8 +160,8 @@ nav button+button{border-left:var(--line)}
 </div></div>
 <nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
 <div class="out" role="group" aria-label="Download">
-  <button id="vid" disabled>Download video</button>
-  <button id="mp3" disabled>Download audio</button>
+  <button id="vid" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Video</span></button>
+  <button id="mp3" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Audio</span></button>
   <div class="prog" id="prog" hidden><i></i></div>
   <button id="stop" hidden>Cancel</button>
   <button id="keep" hidden></button>
@@ -911,7 +942,7 @@ function drawKit(){
   kg.fillStyle=pal.off;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=pal.ink;dots(0,0); // offset shadow, as on LCD displays
   // callouts: from the drum to its label
   kg.strokeStyle=kg.fillStyle=pal.acc;kg.lineWidth=1;
-  for(const [x,y,...to] of[[22,17,10,17,10,9],[108,18,120,18,120,9],[33,46,4,46,4,77],[64,54,64,71,122,71,122,77]]){kg.beginPath();kg.moveTo(x*s,y*s);for(let i=0;i<to.length;i+=2)kg.lineTo(to[i]*s,to[i+1]*s);kg.stroke();kg.fillStyle=pal.bg;kg.fillRect(x*s-4,y*s-4,8,8);kg.strokeRect(x*s-4,y*s-4,8,8)}
+  for(const [x,y,...to] of[[22,17,10,17,10,9],[108,18,120,18,120,9],[33,46,4,46,4,77],[64,54,64,71,122,71,122,77]]){kg.beginPath();kg.moveTo(x*s,y*s);for(let i=0;i<to.length;i+=2)kg.lineTo(to[i]*s,to[i+1]*s);kg.strokeStyle=pal.bg;kg.lineWidth=5;kg.stroke();kg.strokeStyle=pal.acc;kg.lineWidth=1.2;kg.stroke();kg.fillStyle=pal.bg;kg.fillRect(x*s-4,y*s-4,8,8);kg.strokeRect(x*s-4,y*s-4,8,8)}
 }
 // tapping a drum opens its tab
 kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t){showTab(t);remember()}};

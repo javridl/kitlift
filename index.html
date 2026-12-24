@@ -643,7 +643,9 @@ function level(wait=120){
   levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
 }
 const elG=ctx.createGain(),volG=ctx.createGain();
-ctx.createMediaElementSource(video).connect(elG).connect(src);volG.connect(src);
+const tape=ctx.createMediaElementSource(video);tape.connect(elG).connect(src);volG.connect(src);
+// unplugged while a new file comes in: WebKit on Linux crashes if the format changes under it. It must be plugged to play, or the video doesn't advance in Chrome
+video.addEventListener('loadeddata',()=>tape.connect(elG));
 const wake=()=>{if(ctx.state!=='running')ctx.resume().catch(()=>{})};
 video.addEventListener('play',wake);
 for(const t of['pointerdown','pointerup','keydown'])addEventListener(t,wake,true);
@@ -756,7 +758,7 @@ function wav(b){
 /* ---------- file ---------- */
 let url=null,movie=null,audioOnly=false;
 const say=t=>{$('status').textContent=t};
-const setSrc=b=>{if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;if(url)video.src=url;else{video.removeAttribute('src');video.load()}};
+const setSrc=b=>{tape.disconnect();if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;if(url)video.src=url;else{video.removeAttribute('src');video.load()}};
 function load(f){
   if(!f||busy)return;
   if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name))return say('This file doesn’t look like video or audio.');

@@ -33,16 +33,13 @@ h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;
 video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;object-fit:contain;background:#0c0c0b;cursor:pointer}
 .view.dial video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kit{position:relative;font-size:14px;line-height:1.2}
-.kit canvas{display:block;width:100%;aspect-ratio:128/72}
+.kit canvas{display:block;width:100%;aspect-ratio:128/76}
 .kit canvas{cursor:pointer}
-/* the drums are the buttons; with the picture on screen they move to a row below it */
-.spots button{min-height:36px;padding:0 9px;background:var(--bg);border:var(--line);font-size:15px;white-space:nowrap;box-shadow:var(--soft)}
+/* one button per drum, right under the drawing and joined to it by a line; the row stays when the picture is on screen */
+.spots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.spots button{min-height:44px;padding:0 6px;background:var(--bg);border:var(--line);font-size:15px;white-space:nowrap;box-shadow:var(--soft)}
 .spots button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.view.dial .spots button{position:absolute;transform:translate(-50%,-50%)}
-.view.dial .spots button::after{content:"";position:absolute;inset:-8px}
-.view.dial #t-cymbals{left:76.6%;top:18%}.view.dial #t-snare{left:25.8%;top:62%}.view.dial #t-kick{left:50%;top:66%}
 .view:not(.dial) .kit{max-width:none;margin-top:8px}.view:not(.dial) .kit canvas{display:none}
-.view:not(.dial) .spots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.view:not(.dial) .spots button{min-height:44px}
 .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.head[hidden]{display:none}
 .head h2{margin:0;font:inherit;font-size:20px}.head button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 12px}
 #nopic{margin:8px 0;font-size:14px;color:var(--mute)}
@@ -116,7 +113,7 @@ nav button+button{border-left:var(--line)}
   .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
   .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
   h1{font-size:46px}header{min-height:80px}
-  video{max-height:54vh}.kit{max-width:calc(54vh*128/72);margin:0 auto}.wave{height:65px}
+  video{max-height:54vh}.kit{max-width:calc(48vh*128/76);margin:0 auto}.wave{height:65px}
   nav{grid-area:n;position:sticky;top:0;border:0;border-bottom:var(--line)}nav button{min-height:80px}
   .out{grid-area:o;position:sticky;top:81px;border:0;border-bottom:var(--line)}
   main{grid-area:m;margin:0;width:100%;padding:28px}
@@ -161,7 +158,7 @@ nav button:not([aria-pressed=true]){color:var(--mute)}
   <input type="file" id="file" hidden>
   <div class="view dial" id="screen">
     <video id="video" playsinline loop></video>
-    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><div class="spots" role="group" aria-label="Drums"><button id="t-cymbals" data-go="cymbals">Cymbals</button><button id="t-snare" data-go="snare">Snare</button><button id="t-kick" data-go="kick">Kick</button></div></div>
+    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><div class="spots" role="group" aria-label="Drums"><button id="t-snare" data-go="snare">Snare</button><button id="t-kick" data-go="kick">Kick</button><button id="t-cymbals" data-go="cymbals">Cymbals</button></div></div>
   </div>
   <p id="nopic" hidden>This browser can’t show the picture, but it will be in the file you download.</p>
   <div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
@@ -1000,9 +997,9 @@ function drawWave(at){
   if(mark&&live){g2.fillStyle=pal.acc;const s=new Set(mark.map(t=>Math.floor(t/1000/live.duration*n)));for(const i of s)g2.fillRect(i*st,H-6-(rows-1)*4,st-1,3)}
 }
 
-/* The kit is drawn in greys on a 128×72 grid, then reduced to dots
+/* The kit is drawn in greys on a 128×76 grid, then reduced to dots
    with a Bayer threshold. A drum darkens when it plays; cymbals throw sparks. */
-const GW=128,GH=72,KICK=1,SNARE=2,TOM=3,HAT=4,CRASH=5,FRAME=6;
+const GW=128,GH=76,KICK=1,SNARE=2,TOM=3,HAT=4,CRASH=5,FRAME=6;
 const cells=(()=>{
   const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d',{willReadFrequently:true}),id=new Uint8Array(GW*GH),lum=new Float32Array(GW*GH);
   const ink=v=>`rgb(${Math.round(255*(1-v))} 0 0)`;
@@ -1039,6 +1036,11 @@ function drawKit(){
   const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
   const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
   kg.fillStyle=pal.off;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=pal.ink;dots(0,0); // offset shadow, as on LCD displays
+  // straight lines from each drum to its button
+  for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w] of[[pal.bg,5],[pal.ink,1.2]]){
+    kg.strokeStyle=ink;kg.lineWidth=w;kg.beginPath();for(let i=0;i<l.length;i+=2)kg[i?'lineTo':'moveTo'](l[i]*s,l[i+1]*s);kg.stroke();
+    if(ink===pal.ink){kg.fillStyle=pal.bg;kg.fillRect(l[0]*s-4,l[1]*s-4,8,8);kg.strokeRect(l[0]*s-4,l[1]*s-4,8,8)}
+  }
 }
 // tapping a drum opens its tab
 kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};

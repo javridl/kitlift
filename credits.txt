@@ -13,5 +13,5 @@ set of files served by this site: nothing is compiled or minified apart from the
   Licence: LGPL 3.0
 - Departure Mono and Redaction 50 fonts
   Licence: OFL 1.1, see fonts/
-- Hit-detection network in lib/drums.js, trained on E-GMD <https://magenta.tensorflow.org/datasets/e-gmd> by Google Magenta
+- Hit-detection network in lib/drums.js and room-removal network in lib/room.js, trained on E-GMD <https://magenta.tensorflow.org/datasets/e-gmd> by Google Magenta
   Licence: Dataset CC BY 4.0

@@ -89,7 +89,8 @@ a{color:inherit}
 .two{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border:var(--line)}
 .two button+button{border-left:var(--line)}
 /* downloads: one bar, visible from every tab */
-.out{position:fixed;inset:auto 0 calc(var(--pb) + 57px);z-index:2;display:flex;align-items:center;background:var(--bg);border-top:var(--line)}
+.dock{position:fixed;inset:auto 0 0;z-index:2}
+.out{display:flex;align-items:center;background:var(--bg);border-top:var(--line)}
 .out button{flex:1;min-height:50px;padding:0 6px;white-space:nowrap}
 .out button+button{border-left:var(--line)}
 #vid:enabled{background:var(--acc);color:var(--bg)}
@@ -98,11 +99,13 @@ a{color:inherit}
 .prog{flex:1;height:14px;margin:0 14px}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(var(--acc),var(--acc));-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
 
-nav{position:fixed;inset:auto 0 0;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,auto);background:var(--bg);border-top:var(--line);padding-bottom:var(--pb)}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,auto);background:var(--bg);border-top:var(--line)}
 nav button{min-height:56px;padding:0 2px;font-size:14px}
 nav button+button{border-left:var(--line)}
 
 @media(min-width:860px){
+  .dock{display:contents}
+  nav,.out{z-index:2}
   body{display:grid;grid-template:'d n' auto 'd o' auto 'd m' 1fr/minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
   .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
   .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
@@ -128,7 +131,7 @@ video{filter:grayscale(1) contrast(1.12);box-shadow:var(--soft)}
 #pp{box-shadow:0 0 6px rgb(0 0 0/.25),0 4px 6px rgb(0 0 0/.3)}
 .pad[aria-pressed]{text-shadow:0 0 1.5px rgb(0 0 0/.3)}
 /* downloads first: two solid blocks */
-.out{gap:8px;padding:8px 12px;border-top:var(--line)}
+.out{gap:8px;padding:8px 12px calc(var(--pb) + 8px);border-top:var(--line)}
 .out button,.out button+button{border:0}
 #vid,#mp3,#vid:enabled{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:var(--ink);color:var(--bg);font-size:20px;line-height:1.05;text-align:start;box-shadow:0 0 6px rgb(0 0 0/.22),0 3px 6px rgb(0 0 0/.3)}
 #vid[hidden],#mp3[hidden]{display:none!important}
@@ -158,6 +161,7 @@ nav button:not([aria-selected=true]){color:var(--mute)}
   <div class="bar"><button id="pp" aria-label="Play"></button><div><p id="status" role="status">Preparing the demo beat…</p><div class="read"><span id="time">0:00</span><div class="blocks" id="meter" role="presentation"></div></div></div></div>
   <div class="row"><div class="seg" role="group" aria-label="Compare"><button id="orig" aria-pressed="false">Original</button><button id="filt" aria-pressed="true">Processed</button></div><button id="eye" hidden>Hide video</button></div>
 </div></div>
+<div class="dock">
 <nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
 <div class="out" role="group" aria-label="Download">
   <button id="vid" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Video</span></button>
@@ -165,6 +169,7 @@ nav button:not([aria-selected=true]){color:var(--mute)}
   <div class="prog" id="prog" hidden><i></i></div>
   <button id="stop" hidden>Cancel</button>
   <button id="keep" hidden></button>
+</div>
 </div>
 <main>
   <section id="sound" role="tabpanel" aria-labelledby="t-sound">
@@ -216,12 +221,12 @@ const STAGES=[
 const num=v=>(v>0?'+':'−')+Math.abs(v).toFixed(1)+' dB';
 const DESC={
   clean:()=>'Cuts rumble',box:(p,k)=>num(p.box.g*k),attack:(p,k)=>num(p.attack.g*k),
-  punch:()=>'Less room',comp:()=>'Use sparingly',warm:()=>'Tape style',loud:()=>'Social media level'
+  punch:(p,k)=>p.roomCut<-1?'Room −'+Math.round(-p.roomCut*Math.min(1.1,k))+' dB':'Less room',comp:()=>'Use sparingly',warm:()=>'Tape style',loud:()=>'Social media level'
 };
 const PRESETS={
   'Standard':{on:['clean','box','attack','punch','loud'],kick:'punch',snare:'fat'},
   'Rock':{on:['clean','box','attack','punch','comp','warm','loud'],kick:'punch',snare:'crack'},
-  'Natural':{on:['clean','box','loud'],kick:'deep',snare:'off'},
+  'Natural':{on:['clean','box','punch','loud'],kick:'deep',snare:'off'},
   'Off':{on:[],kick:'off',snare:'off'}
 };
 const WET=.8; // reverb at 100%: about 2 dB below the direct sound
@@ -245,20 +250,20 @@ const CYMS={
 // sub: low end rebuilt under each hit; click and mud: dB added only while the kick sounds
 const KICKS={
   off:{name:'Original',text:'Kick left as it is.'},
-  deep:{name:'Deep',text:'Big and round, more low end than beater.',sub:1.3,click:0,mud:-1},
-  punch:{name:'Punchy',text:'Low end and beater in balance. Works on most beats.',sub:.9,click:2,mud:-2},
-  click:{name:'Clicky',text:'Sharp beater, for fast playing and metal.',sub:.75,click:8,mud:-4}
+  deep:{name:'Deep',text:'Big and round, more low end than beater.',sub:1,click:-2.5,mud:-1},
+  punch:{name:'Punchy',text:'Low end and beater in balance. Works on most beats.',sub:.65,click:-1,mud:-2},
+  click:{name:'Clicky',text:'Sharp beater, for fast playing and metal.',sub:.55,click:5,mud:-4}
 };
 // tone: body added under each hit; body, crack and box: dB added only while the snare sounds; ring: how much to damp the note left behind
 const SNARES={
   off:{name:'Original',text:'Snare left as it is.'},
-  fat:{name:'Fat',text:'More body under every hit, a bigger drum.',tone:.9,body:0,crack:3,box:0,ring:.7},
-  crack:{name:'Crack',text:'Bright and cutting, it jumps out of the mix.',tone:.4,body:-1,crack:5,box:0,ring:.7},
-  dry:{name:'Dry',text:'Short and controlled: ringing and boxiness go first.',tone:.4,body:0,crack:2,box:-5,ring:1.2}
+  fat:{name:'Fat',text:'More body under every hit, a bigger drum.',tone:.7,body:0,crack:0,box:0,ring:.7},
+  crack:{name:'Crack',text:'Bright and cutting, it jumps out of the mix.',tone:.4,body:-1,crack:2.5,box:0,ring:.7},
+  dry:{name:'Dry',text:'Short and controlled: ringing and boxiness go first.',tone:.4,body:0,crack:-1,box:-5,ring:1.2}
 };
 // typical kick and snare levels in studio recordings, in dB relative to all the hits together
 const STUDIO={low:.5,mud:-14.5,click:-16,body:-2,box:-3,crack:-10};
-const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},hide:false,tab:'sound'};
+const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},hide:true,tab:'sound'};
 let orig=false,busy=false,file=null,demoFile=null,downloads=null,cancel=null;
 
 /* ---------- audio chain, the same for playback and export ---------- */
@@ -289,21 +294,21 @@ function buildChain(c){
   const gain=v=>{const n=c.createGain();n.gain.value=v;return n};
   const eq=(type,f,q=.7)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
   const dyn=(at,re,kn)=>{const n=c.createDynamicsCompressor();n.threshold.value=0;n.ratio.value=1;n.attack.value=at;n.release.value=re;n.knee.value=kn;return n};
-  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),stage=gain(1);
-  const hp=eq('highpass',5),box=eq('peaking',400,1.1),kick=eq('peaking',70,.9),att=eq('peaking',3500,.8),cym=eq('highshelf',7000);
+  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),room=gain(0),stage=gain(1);
+  const hp=eq('highpass',5),box=eq('peaking',400,1.1),kick=eq('peaking',70,.9),att=eq('peaking',3500,.8),low=eq('peaking',72,.8),mid=eq('peaking',2000,.8),cym=eq('highshelf',7000);
   // two bands split at 2 kHz: each follows its own gain curve, computed in advance
   const BW=Math.SQRT1_2,bw=t=>[0,1].map(()=>eq(t,XOVER,t==='lowpass'||t==='highpass'?dB(BW):BW)),[l1,l2]=bw('lowpass'),[h1,h2]=bw('highpass');
   const gl=gain(1),gh=gain(1),dl=gain(0),dh=gain(0),split=c.createChannelSplitter(2),sum=gain(1);
   ctl.connect(split);split.connect(dl,0);split.connect(dh,1);dl.connect(gl.gain);dh.connect(gh.gain);
   const comp=dyn(.03,.25,12),trim=gain(1),wIn=gain(.25),shaper=c.createWaveShaper(),wOut=gain(4);
   const rCut=eq('highpass',200),conv=new ConvolverNode(c,{disableNormalization:true}),rWet=gain(0),rOut=gain(1),pre=gain(1),lim=dyn(.001,.12,0),post=gain(1);
-  fix.connect(stage); // cymbal correction, added to the original
+  fix.connect(stage);room.connect(stage); // cymbal and room corrections, added to the original
   // kick and snare: layers under the hits, and equalisers that open only while the drum sounds
   const lay=gain(1),parts=c.createChannelSplitter(4),sub=gain(0),tone=gain(0);
   lay.connect(parts);parts.connect(sub,0);parts.connect(tone,1);sub.connect(stage);tone.connect(stage);
   const gate=(ch,f,q)=>{const b=eq('bandpass',f,q),g=gain(0),amt=gain(0);stage.connect(b).connect(g).connect(hp);parts.connect(amt,ch);amt.connect(g.gain);return{f:b.frequency,amt:amt.gain}};
   const kClick=gate(2,3800,.7),kMud=gate(2,330,.9),sBody=gate(3,210,1.1),sBox=gate(3,560,1),sCrack=gate(3,2400,.45),sRing=gate(3,600,8);
-  input.connect(stage).connect(hp).connect(box).connect(kick).connect(att).connect(cym);
+  input.connect(stage).connect(hp).connect(box).connect(kick).connect(low).connect(mid).connect(att).connect(cym);
   cym.connect(l1).connect(l2).connect(gl).connect(sum);cym.connect(h1).connect(h2).connect(gh).connect(sum);
   sum.connect(comp).connect(trim).connect(wIn).connect(shaper).connect(wOut).connect(rOut);
   // last effect in the chain: only the limiter follows, to avoid distortion
@@ -315,7 +320,7 @@ function buildChain(c){
     set(stage.gain,p.stage);
     set(hp.frequency,on.clean?35:5);
     set(box.frequency,p.box.f);set(kick.frequency,p.kick.f);
-    set(box.gain,on.box?p.box.g*k:0);set(att.gain,on.attack?p.attack.g*k:0);
+    set(low.gain,on.clean?p.low.g*k:0);set(mid.gain,on.attack?p.mid.g*k:0);set(box.gain,on.box?p.box.g*k:0);set(att.gain,on.attack?p.attack.g*k:0);
     const K=KICKS[KS.type],kA=KS.type==='off'?0:KS.amt,V=SNARES[SS.type],sA=SS.type==='off'?0:SS.amt,q=p.kit,m=q?.m,open=v=>lin(v)-1;
     const nk=q&&q.hits[0].length>0,ns=q&&q.hits[1].length>0,off=(id,a,b)=>clamp((STUDIO[id]-m[id])*.7,a,b); // what is missing compared with a studio
     set(kick.gain,kA?p.kick.g*Math.min(1.2,kA)*(nk?0:1):0);
@@ -326,7 +331,8 @@ function buildChain(c){
     set(sCrack.amt,ns&&sA?open((off('crack',-2,5)+V.crack)*sA):0);set(sRing.amt,ns&&sA?open(-clamp((q.ring-5)*V.ring,0,14)*sA):0);
     const y=CYMS[Y.type],on2=Y.type!=='off';
     set(fix.gain,on2?Math.min(1.2,y.fix*Y.amt):0);if(on2)set(cym.frequency,y.f);set(cym.gain,on2?((y.g>0?0:p.cym.g)+y.g)*Y.amt:0);
-    set(dl.gain,on.punch?k:0);set(dh.gain,on.punch?k:0);
+    set(room.gain,on.punch&&p.room?Math.min(1.1,k):0);
+    const g2=on.punch&&!p.room?k:0;set(dl.gain,g2);set(dh.gain,g2); // simpler gate, until the room analysis is ready
     const th=-24*k;set(comp.threshold,on.comp?th:0);set(comp.ratio,on.comp?2:1);set(trim.gain,on.comp?unMake(th,2):1);
     const wet=R.type==='off'?0:WET*Math.pow(R.amt,1.3),swap=()=>{rev=R.type;if(rev!=='off'){conv.buffer=impulse(c.sampleRate,rev);rCut.frequency.value=REVERBS[rev].low}};
     clearTimeout(revT);
@@ -336,7 +342,7 @@ function buildChain(c){
     set(pre.gain,p.pre);set(lim.threshold,on.loud?-3:0);set(lim.ratio,on.loud?20:1);set(post.gain,on.loud?unMake(-3,20):1);
     const w=on.warm?.6+.6*k:0;if(w!==warm){shaper.curve=w?curve(w):null;warm=w}
   }
-  return{input,output,ctl,fix,lay,apply,eqs:[hp,box,kick,att,cym]};
+  return{input,output,ctl,fix,room,lay,apply,eqs:[hp,box,kick,att,cym]};
 }
 
 /* ---------- analysis: every recording gets its own settings ---------- */
@@ -382,7 +388,7 @@ function cymbalFix(chs,sr,opt){
   if(O.info)return{hit,top,peaks,wash,cut,ring};
   // weight by frequency: 3-7 kHz is the harsh zone, the air stays above it
   const W=new Float64Array(K),fade=new Float64Array(K);
-  for(let k=0;k<K;k++){const f=(k+lo)*hz;fade[k]=Math.min(1,Math.max(0,(f-1900)/900))*Math.min(1,Math.max(0,(15000-f)/1500));W[k]=f<7000?1:Math.max(.55,1-.45*Math.log2(f/7000)/.7)}
+  for(let k=0;k<K;k++){const f=(k+lo)*hz;fade[k]=Math.min(1,Math.max(0,(f-2400)/900))*Math.min(1,Math.max(0,(15000-f)/1500));W[k]=f<7000?1:Math.max(.55,1-.45*Math.log2(f/7000)/.7)}
   // 2) frame-by-frame correction, leaving the instant of the hit untouched
   const out=chs.slice(0,2).map(()=>new Float32Array(n)),avg=new Float64Array(K),d=new Float64Array(K),e=new Float64Array(K),G=new Float64Array(K);
   let guard=0,p1=-120,first=true;const aP=Math.exp(-H/sr/.07),aG=Math.exp(-H/sr/.02),dec=Math.exp(-H/sr/.045),nrm=1/N/2;
@@ -413,20 +419,34 @@ const worker=src=>{const u=URL.createObjectURL(new Blob([src],{type:'text/javasc
 const cymWorker=()=>worker(cymbalFix+';onmessage=e=>{const{chs,sr,opt}=e.data,r=cymbalFix(chs,sr,opt);postMessage(r,(r.delta||[]).map(d=>d.buffer))}');
 const ask=(w,chs,sr,opt)=>new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=e=>{e.preventDefault?.();no(Error(e.message||'worker'))};w.postMessage({chs,sr,opt},chs.map(c=>c.buffer))});
 // kick and snare: find the hits and prepare the layers
+async function deroom(b){
+  await script('lib/room.js');
+  const sr=b.sampleRate,src=chans(b).slice(0,2);let w,r;
+  try{w=worker(RoomFix.source);r=await ask(w,src.map(c=>c.slice()),sr)}
+  catch(e){console.warn('Worker unavailable:',e.message);await pause();r=RoomFix.run(src,sr)}
+  finally{w?.terminate()}
+  const out=new AudioBuffer({numberOfChannels:src.length,length:b.length,sampleRate:sr});r.delta.forEach((d,i)=>out.getChannelData(i).set(d));
+  return{room:out,roomCut:r.cut};
+}
 async function drums(b){
   await script('lib/drums.js');
-  const sr=b.sampleRate,src=chans(b).slice(0,2);let w,r;
+  const sr=b.sampleRate,src=b.chs;let w,r;
   try{w=worker(DrumFix.source);r=await ask(w,src.map(c=>c.slice()),sr,STUDIO)}
   catch(e){console.warn('Worker unavailable:',e.message);await pause();r=DrumFix.run(src,sr,STUDIO)}
   finally{w?.terminate()}
   const lay=new AudioBuffer({numberOfChannels:4,length:r.lay[0].length,sampleRate:sr/4});r.lay.forEach((l,i)=>lay.getChannelData(i).set(l));delete r.lay;
   return{kit:r,lay};
 }
-const fixes=new WeakMap(),fixed=new WeakMap();
+// everything is measured on the sound without the room, or on the original when "Tight hits" is off
+const rooms=new WeakMap(),fixes=new WeakMap(),fixed=new WeakMap();
 const repair=b=>{
-  if(!fixes.has(b))fixes.set(b,(async()=>{
-    const kitP=drums(b).catch(e=>{console.error(e);return{}});
-    const sr=b.sampleRate,src=chans(b).slice(0,2),n=b.length,H=512*(sr>60000?2:1),M=H*60,S=H*Math.round(20*sr/H),out=new AudioBuffer({numberOfChannels:src.length,length:n,sampleRate:sr}),starts=[];
+  const tight=state.on.punch,was=fixes.get(b);
+  if(was?.tight!==tight){const job={tight};fixes.set(b,job);job.p=(async()=>{
+    if(tight&&!rooms.has(b))rooms.set(b,deroom(b).catch(e=>{console.error(e);return{}}));
+    const R=tight?await rooms.get(b):{},chs=chans(b).slice(0,2);
+    if(R.room)chs.forEach((c,i)=>{const d=R.room.getChannelData(i),o=chs[i]=new Float32Array(c.length);for(let j=0;j<o.length;j++)o[j]=c[j]+d[j]});
+    const work={chs,sampleRate:b.sampleRate,length:b.length},kitP=drums(work).catch(e=>{console.error(e);return{}});
+    const sr=b.sampleRate,src=chs,n=b.length,H=512*(sr>60000?2:1),M=H*60,S=H*Math.round(20*sr/H),out=new AudioBuffer({numberOfChannels:src.length,length:n,sampleRate:sr}),starts=[];
     for(let o=0;o<n;o+=S)starts.push(o);
     let pool=[],stats;
     try{pool=[cymWorker()];stats=await ask(pool[0],src.map(c=>c.slice()),sr,{info:1})}
@@ -439,9 +459,9 @@ const repair=b=>{
         const{delta}=w?await ask(w,part,sr,{stats}):cymbalFix(part,sr,{stats});
         delta.forEach((d,i)=>out.getChannelData(i).set(d.subarray(o-a,z-a),o));
       }}))}finally{pool.forEach(w=>w?.terminate())}
-    const r={delta:out,peaks:stats.peaks,cut:stats.cut,...tune(b,out),...await kitP};fixed.set(b,r);return r;
-  })());
-  return fixes.get(b);
+    const r={delta:out,peaks:stats.peaks,cut:stats.cut,...tune(work,out),room:null,roomCut:0,...R,...await kitP};if(fixes.get(b)===job)fixed.set(b,r);return r;
+  })()}
+  return fixes.get(b).p;
 };
 const XOVER=2000;
 // average spectrum of well-recorded drum mixes, in third octaves from 40 Hz to 16 kHz
@@ -452,7 +472,7 @@ function fft(re,im){
   for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
   for(let L=2;L<=n;L*=2){const a=-2*Math.PI/L;for(let k=0;k<L/2;k++){const wr=Math.cos(a*k),wi=Math.sin(a*k);for(let i=k;i<n;i+=L){const j=i+L/2,x=re[j]*wr-im[j]*wi,y=re[j]*wi+im[j]*wr;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}
 }
-const chans=b=>Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
+const chans=b=>b.chs||Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
 function spectrum(b,add){
   const N=8192,ch=[...chans(b),...(add?chans(add):[])],frames=Math.min(160,Math.max(1,Math.floor(b.length/N))),hop=Math.max(0,(b.length-N)/Math.max(1,frames-1)),all=[];
   for(let f=0;f<frames;f++){
@@ -475,7 +495,9 @@ function tune(b,add){
   return{
     box:{f:BANDS[bi],g:-clamp((near(bi)-1.5)*.8,1,7)},
     kick:{f:clamp(BANDS[ki],55,90),g:clamp((-avg(48,110)-1.5)*.7,1,7)},
-    attack:{g:clamp((-avg(2400,5200)-1.5)*.7,1,5)},
+    attack:{g:clamp((-avg(2400,5200)-1.5)*.6,0,4)},
+    low:{g:-clamp(avg(50,100)*.6+1,0,4)},
+    mid:{g:clamp(-avg(1200,2600)*.6,-2,4)},
     cym:{g:-clamp((avg(6000,13000)-1.5)*.7,1,6)}
   };
 }
@@ -517,10 +539,10 @@ async function loudness(b,t,plan){
 }
 // sound and gain curve always start together
 function feed(c,b,p,dest,ch){
-  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
+  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.room,ch.room],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
   return{go(w=0,t=0){for(const s of all)s.start(w,t)},rate(v){for(const s of all)s.playbackRate.value=v},loop(){for(const s of all)s.loop=true},stop(){for(const s of all){try{s.stop()}catch{}s.disconnect()}}};
 }
-const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},cym:{g:-2}};
+const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,room:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},low:{g:0},mid:{g:0},cym:{g:-2}};
 const plans=new WeakMap();
 const prepare=b=>{
   if(!plans.has(b))plans.set(b,(async()=>{
@@ -550,7 +572,7 @@ let plan=NEUTRAL,levelT=0,levelN=0;
 // measure the volume again after every change: compare the tone, not who is louder
 function level(wait=120){
   clearTimeout(levelT);const n=++levelN;
-  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta&&!plan.delta;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
+  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
 }
 const elG=ctx.createGain(),volG=ctx.createGain();
 ctx.createMediaElementSource(video).connect(elG).connect(src);volG.connect(src);
@@ -673,6 +695,7 @@ const setSrc=b=>{if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):nu
 function load(f){
   if(!f||busy)return;
   if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name))return say('This file doesn’t look like video or audio.');
+  state.hide=true; // every new file starts with the picture hidden: sound first
   $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;
   setLive(null);peaks=null;
   if(isMovie(f)){movieP=openMovie(f);movieP.then(m=>{if(file!==f)return;movie=m;if(video.readyState&&!video.videoWidth)noPicture();refresh()},e=>console.warn(e))}
@@ -764,7 +787,10 @@ function refresh(){
   tag('cym','Cymbals');tag('snare','Snare');tag('kick','Kick',plan.kit?.hits[0].length&&state.kick.type!=='off'&&lowUp()>=1?'+'+Math.round(lowUp())+' dB':'');tag('rev','Reverb',Math.round(state.rev.amt*100)+'%');
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
 }
-function changed(){if(orig&&!busy)setOrig(false);chain.apply(state,plan);refresh();level();remember()}
+function changed(){
+  if(orig&&!busy)setOrig(false);chain.apply(state,plan);refresh();level();remember();
+  const b=live;if(b&&fixes.get(b)?.tight!==state.on.punch)repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e)); // "Tight hits" changes what the other filters hear
+}
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b)return;wake();state.on[b.dataset.id]=!state.on[b.dataset.id];changed()};
 $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
 $('amount').oninput=e=>{state.k=e.target.value/100;changed()};
@@ -967,14 +993,14 @@ function start(d){
   if(d?.on?.kick===false&&!d.kick)state.kick.type='off'; // settings saved by the previous version
   if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};else if(d?.on?.cym===false)state.cym.type='off';
   if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};else if(d?.on?.room)state.rev.type='room';
-  state.hide=d?.hide===true;showTab(TABS.includes(d?.tab)?d.tab:'sound');
+  showTab(TABS.includes(d?.tab)?d.tab:'sound');
   chain.apply(state,plan);refresh();frame();
   // the demo is a file like any other
   makeDemo().then(b=>{demoFile=new File([wav(b)],'Demo beat.wav',{type:'audio/wav'});if(!file)load(demoFile)}).catch(e=>{console.error(e);if(!file)say('Open a video to start')});
 }
 let saved=null;try{saved=JSON.parse(localStorage.getItem('kitlift'))}catch{}
 start(saved);
-// sul telefono il file passa dal menu Condividi (Salva video, File…), che richiede un tocco; altrove si scarica subito
+// on a phone the file goes through the Share menu (Save Video, Files…), which needs a tap; elsewhere it downloads at once
 const byLink=(name,b)=>{const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
 downloads={async save({filename,data}){
   const f=new File([data],filename,{type:data.type}),k=$('keep');k.hidden=true;

@@ -23,6 +23,6 @@ No build step. Serve the folder with any web server, for example `python3 -m htt
 | `lib/mediabunny.js`, `lib/aac-encoder.js`: [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 |
 | `lame.min.js`: [lamejs](https://github.com/zhuker/lamejs) MP3 encoder | LGPL 3.0 |
 | Departure Mono and Redaction 50 fonts | OFL 1.1, see `fonts/` |
-| Hit-detection network in `lib/drums.js`, trained on [E-GMD](https://magenta.tensorflow.org/datasets/e-gmd) by Google Magenta | Dataset CC BY 4.0 |
+| Hit-detection network in `lib/drums.js` and room-removal network in `lib/room.js`, trained on [E-GMD](https://magenta.tensorflow.org/datasets/e-gmd) by Google Magenta | Dataset CC BY 4.0 |
 
 The rest of the code is released under the GNU GPL 3.0, see `LICENSE`.

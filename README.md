@@ -3,7 +3,7 @@
 Two things for drummers with no studio, in one web page:
 
 - **Play drums**: a kit seen from above or a soundpad, with a recorder
-- **Upload audio/video**: makes drum performances recorded on a phone sound better
+- **Enhance drum recording**: makes drum performances recorded on a phone sound better
 
 On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
 
@@ -13,7 +13,7 @@ On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
 - The same sounds on a soundpad with sixteen pads, on the keys 1234, QWER, ASDF and ZXCV
 - Records what you play as one audio track, up to five minutes, and saves it as an MP3
 
-## Upload audio/video
+## Enhance drum recording
 
 Open a video or an audio file, pick the sound you like, save the result.
 

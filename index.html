@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitlift</title>
+<meta name="description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser.">
+<meta property="og:title" content="Kitlift"><meta property="og:description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser."><meta property="og:image" content="icons/icon-512.png">
+<meta name="theme-color" content="#d2cec4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Kitlift">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d2cec4,#0c0c0b);--grid:light-dark(#dcd9d0,#171716);--ink:light-dark(#171611,#e4e1d7);--mute:light-dark(#55524a,#a19e94);--off:light-dark(#b3afa4,#35342f);--acc:light-dark(#c22a12,#ff5a3c);--key:light-dark(#171611,#e4e1d7);--pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px);--line:1px solid var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/12px 12px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);font:15px/1.4 "Departure Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+button{font:inherit;min-height:44px;padding:0 10px;border:0;border-radius:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,.wave:has(:focus-visible){outline:2px solid var(--acc);outline-offset:-2px}
+button:disabled,input:disabled{opacity:.4;cursor:default}
+[aria-pressed=true],[aria-selected=true]{background:var(--ink);color:var(--bg)}
+
+.deck{padding:var(--pt) 16px 0}
+header{display:flex;align-items:center;gap:4px;min-height:58px;border-bottom:var(--line)}
+h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;margin:0;margin-inline-end:auto;white-space:nowrap}
+#open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;background:var(--acc);color:var(--bg)}
+#open.again{min-height:44px;background:none;color:inherit;border:var(--line)}
+
+/* the video, or the dot-matrix drum kit */
+.view{position:relative}
+.view.drag{outline:2px dashed var(--acc);outline-offset:-6px}
+video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;object-fit:contain;background:#0c0c0b;cursor:pointer}
+.view.dial video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.view:not(.dial) .kit{display:none}
+.kit{position:relative;font-size:14px;line-height:1.2}
+.kit canvas{display:block;width:100%;aspect-ratio:128/84}
+.kit canvas{cursor:pointer}
+.kit button{position:absolute;padding:0;white-space:nowrap;line-height:1.2}
+.kit button.now{text-decoration:underline;text-underline-offset:3px}
+#l-cym,#l-rev{top:0;padding-bottom:11px}#l-snare,#l-kick{bottom:-8px;padding-top:11px}#l-cym,#l-snare{left:0;padding-right:16px}#l-rev,#l-kick{right:0;padding-left:16px}
+#nopic{margin:8px 0;font-size:14px;color:var(--mute)}
+
+.wave{position:relative;height:49px;margin-top:10px;border-block:var(--line)}
+.wave canvas{width:100%;height:100%;display:block}
+.wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.bar{display:flex;align-items:center;gap:14px;padding:12px 0}
+.bar>div{flex:1}
+/* oval hardware-style key */
+#pp{flex:none;width:84px;height:52px;padding:0;border-radius:50%;background:var(--key);color:var(--bg);box-shadow:0 3px 0 var(--off)}
+#pp:active{transform:translateY(2px);box-shadow:0 1px 0 var(--off)}
+#pp svg{display:block;margin:auto}
+#status{margin:0;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.read{display:flex;align-items:center;gap:10px;margin-top:4px;color:var(--mute)}
+#time{white-space:nowrap}
+.blocks{flex:1;max-width:220px;height:12px;--n:var(--off)}
+.blocks,.fader input{background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+.blocks.hot{background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--off) 0)}
+
+/* cells split by hairlines */
+.row{display:flex;border:var(--line)}
+.row #eye{border-left:var(--line);white-space:nowrap}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);border:var(--line)}
+.row .seg{flex:1;border:0}
+.seg button{padding:0 6px}
+.seg button+button{border-left:var(--line)}
+main{padding:16px 16px calc(var(--pb) + 134px);max-width:620px;margin:0 auto}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-inline-start:var(--line)}
+.pad{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:0 10px;min-height:54px;padding:6px 10px;text-align:start;line-height:1.2;border:solid var(--ink);border-width:0 1px 1px 0}
+.pad:last-child:nth-child(odd){grid-column:1/-1}
+.pad i{width:14px;height:14px;border:var(--line);grid-row:1}
+.pad small{grid-column:2;font-size:14px;color:var(--mute)}
+.pad[aria-pressed]{background:none;color:var(--mute)}
+.pad[aria-pressed=true]{color:var(--ink)}
+.pad[aria-pressed=true] i{background:var(--ink)}
+.note{margin:14px 0 0;color:var(--mute);max-width:60ch}
+.set{margin-top:18px;border-block:var(--line);padding:8px 0}
+label{display:flex;justify-content:space-between}
+.fader{display:flex;align-items:center;gap:4px}
+.fader button{flex:none;width:44px;padding:0;font-size:22px}
+.fader input{appearance:none;-webkit-appearance:none;flex:1;height:24px;margin:0;border-radius:0;cursor:pointer}
+.fader input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;background:var(--ink)}
+.fader input::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:0;background:var(--ink)}
+.fader:has(input:focus-visible){outline:2px solid var(--acc)}
+a{color:inherit}
+.out{flex-wrap:wrap}
+.out #keep{order:-1;flex:1 0 100%;border:0;border-bottom:var(--line);background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
+.out:has(#keep:not([hidden])) #vid{background:none;color:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border:var(--line)}
+.two button+button{border-left:var(--line)}
+/* downloads: one bar, visible from every tab */
+.out{position:fixed;inset:auto 0 calc(var(--pb) + 57px);z-index:2;display:flex;align-items:center;background:var(--bg);border-top:var(--line)}
+.out button{flex:1;min-height:50px;padding:0 6px;white-space:nowrap}
+.out button+button{border-left:var(--line)}
+#vid:enabled{background:var(--acc);color:var(--bg)}
+.out #stop{flex:none;padding:0 18px;border-left:var(--line)}
+.note.first{margin-top:0}
+.prog{flex:1;height:14px;margin:0 14px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(var(--acc),var(--acc));-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+
+nav{position:fixed;inset:auto 0 0;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,auto);background:var(--bg);border-top:var(--line);padding-bottom:var(--pb)}
+nav button{min-height:56px;padding:0 2px;font-size:14px}
+nav button+button{border-left:var(--line)}
+
+@media(min-width:860px){
+  body{display:grid;grid-template:'d n' auto 'd o' auto 'd m' 1fr/minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+  .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
+  .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
+  h1{font-size:46px}header{min-height:80px}
+  video{max-height:54vh}.kit{max-width:calc(54vh*128/84);margin:0 auto}.wave{height:65px}
+  nav{grid-area:n;position:sticky;top:0;border:0;border-bottom:var(--line)}nav button{min-height:80px}
+  .out{grid-area:o;position:sticky;top:81px;border:0;border-bottom:var(--line)}
+  main{grid-area:m;margin:0;width:100%;padding:28px}
+}
+</style>
+</head>
+<body>
+<div class="deck"><div class="stick">
+  <header><h1>Kitlift</h1></header>
+  <button id="open"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 11V4H5V3h2V1h2v2h2v1H9v7zM4 4h1v1H4zM11 4h1v1h-1zM1 10h2v3h10v-3h2v5H1z" fill="currentColor"/></svg><span>Upload your video or audio</span></button>
+  <div class="view dial" id="screen">
+    <video id="video" playsinline loop></video>
+    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><button id="l-cym" data-go="cymbals"></button><button id="l-rev" data-go="reverb"></button><button id="l-snare" data-go="snare"></button><button id="l-kick" data-go="kick"></button></div>
+  </div>
+  <p id="nopic" hidden>This browser can’t show the picture, but it will be in the file you download.</p>
+  <div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
+  <div class="bar"><button id="pp" aria-label="Play"></button><div><p id="status" role="status">Preparing the demo beat…</p><div class="read"><span id="time">0:00</span><div class="blocks" id="meter" role="presentation"></div></div></div></div>
+  <div class="row"><div class="seg" role="group" aria-label="Compare"><button id="orig" aria-pressed="false">Original</button><button id="filt" aria-pressed="true">Processed</button></div><button id="eye" hidden>Hide video</button></div>
+</div></div>
+<nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
+<div class="out" role="group" aria-label="Download">
+  <button id="vid" disabled>Download video</button>
+  <button id="mp3" disabled>Download audio</button>
+  <div class="prog" id="prog" hidden><i></i></div>
+  <button id="stop" hidden>Cancel</button>
+  <button id="keep" hidden></button>
+</div>
+<main>
+  <section id="sound" role="tabpanel" aria-labelledby="t-sound">
+    <div class="seg" id="presets" role="group" aria-label="Presets"></div>
+    <div class="pads" id="pads"></div>
+    <div class="set"><label for="amount"><span>Intensity</span><span id="amountV"></span></label>
+    <div class="fader"><button data-for="amount" data-d="-1" aria-label="Intensity: less">−</button><input type="range" id="amount" min="50" max="150" step="5"><button data-for="amount" data-d="1" aria-label="Intensity: more">+</button></div></div>
+  </section>
+  <section id="kick" role="tabpanel" aria-labelledby="t-kick" hidden>
+    <div class="seg" id="kicks" role="group" aria-label="Kick character"></div>
+    <p class="note" id="kickText"></p>
+    <div class="set"><label for="thump"><span>Amount</span><span id="thumpV"></span></label>
+    <div class="fader"><button data-for="thump" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="thump" min="10" max="150" step="10"><button data-for="thump" data-d="1" aria-label="Amount: more">+</button></div></div>
+  </section>
+  <section id="snare" role="tabpanel" aria-labelledby="t-snare" hidden>
+    <div class="seg" id="snares" role="group" aria-label="Snare character"></div>
+    <p class="note" id="snareText"></p>
+    <div class="set"><label for="snap"><span>Amount</span><span id="snapV"></span></label>
+    <div class="fader"><button data-for="snap" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="snap" min="10" max="150" step="10"><button data-for="snap" data-d="1" aria-label="Amount: more">+</button></div></div>
+  </section>
+  <section id="cymbals" role="tabpanel" aria-labelledby="t-cymbals" hidden>
+    <div class="seg" id="cyms" role="group" aria-label="Cymbal character"></div>
+    <p class="note" id="cymText"></p>
+    <div class="set"><label for="tame"><span>Amount</span><span id="tameV"></span></label>
+    <div class="fader"><button data-for="tame" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="tame" min="10" max="120" step="10"><button data-for="tame" data-d="1" aria-label="Amount: more">+</button></div></div>
+  </section>
+  <section id="reverb" role="tabpanel" aria-labelledby="t-reverb" hidden>
+    <div class="seg" id="revs" role="group" aria-label="Space"></div>
+    <p class="note" id="revText"></p>
+    <div class="set"><label for="wet"><span>Amount</span><span id="wetV"></span></label>
+    <div class="fader"><button data-for="wet" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="wet" min="5" max="100" step="5"><button data-for="wet" data-d="1" aria-label="Amount: more">+</button></div></div>
+  </section>
+  <section id="files" role="tabpanel" aria-labelledby="t-files" hidden>
+    <p class="note first" id="dlNote">In .mov and .mp4 videos only the sound changes, the picture stays identical. Other formats are recorded while they play: keep this page open.</p>
+    <div class="two"><button id="toDemo">Demo beat</button><button id="beep">Test sound</button></div>
+    <p class="note" id="heard" role="status" hidden></p>
+    <p class="note">Your file stays on your device: everything runs in the browser.</p>
+    <p class="note"><a href="credits.txt">Free software: licences and credits</a>. Code from FAAD2 is copyright (c) Nero AG, www.nero.com</p>
+    <input type="file" id="file" hidden>
+  </section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const STAGES=[
+  ['clean','Clean-up'],['box','De-box'],['attack','Presence'],['punch','Tight hits'],
+  ['comp','Compression'],['warm','Warmth'],['loud','Final volume']
+];
+const num=v=>(v>0?'+':'−')+Math.abs(v).toFixed(1)+' dB';
+const DESC={
+  clean:()=>'Cuts rumble',box:(p,k)=>num(p.box.g*k),attack:(p,k)=>num(p.attack.g*k),
+  punch:()=>'Less room',comp:()=>'Use sparingly',warm:()=>'Tape style',loud:()=>'Social media level'
+};
+const PRESETS={
+  'Standard':{on:['clean','box','attack','punch','loud'],kick:'punch',snare:'fat'},
+  'Rock':{on:['clean','box','attack','punch','comp','warm','loud'],kick:'punch',snare:'crack'},
+  'Natural':{on:['clean','box','loud'],kick:'deep',snare:'off'},
+  'Off':{on:[],kick:'off',snare:'off'}
+};
+const WET=.8; // reverb at 100%: about 2 dB below the direct sound
+const LATENCY=.012; // two compressors in series, 6 ms of lookahead each
+const MP3_DELAY=1105; // MP3 encoder and decoder delay, in samples
+const pick=ids=>Object.fromEntries(STAGES.map(([id])=>[id,ids.includes(id)]));
+// dur: seconds to fall by 60 dB; pre: delay in ms; hi: how long highs last compared with mids; low: bass cut in Hz
+const REVERBS={
+  off:{name:'Off',text:'No space added.'},
+  room:{name:'Room',text:'Short and natural, like a recording room.',dur:.55,pre:6,hi:.6,low:140,early:14},
+  plate:{name:'Plate',text:'Dense and bright, the studio classic for snare.',dur:1.3,pre:14,hi:.8,low:240,early:0},
+  hall:{name:'Hall',text:'Long and wide, like a concert. Best on slow beats.',dur:2.4,pre:28,hi:.45,low:200,early:8}
+};
+// fix: how much repair to apply; f and g: final colour of the highs
+const CYMS={
+  off:{name:'Original',text:'Cymbals left as they are.'},
+  soft:{name:'Soft',text:'Removes clang and wash, keeps the character.',fix:1,f:7000,g:0},
+  dark:{name:'Dark',text:'Warmer and further back in the mix, vintage style.',fix:1.1,f:6000,g:-4},
+  bright:{name:'Bright',text:'Cleaned up, then opened at the top for more air.',fix:1,f:10000,g:4}
+};
+// sub: low end rebuilt under each hit; click and mud: dB added only while the kick sounds
+const KICKS={
+  off:{name:'Original',text:'Kick left as it is.'},
+  deep:{name:'Deep',text:'Big and round, more low end than beater.',sub:1.3,click:0,mud:-1},
+  punch:{name:'Punchy',text:'Low end and beater in balance. Works on most beats.',sub:.9,click:2,mud:-2},
+  click:{name:'Clicky',text:'Sharp beater, for fast playing and metal.',sub:.75,click:8,mud:-4}
+};
+// tone: body added under each hit; body, crack and box: dB added only while the snare sounds; ring: how much to damp the note left behind
+const SNARES={
+  off:{name:'Original',text:'Snare left as it is.'},
+  fat:{name:'Fat',text:'More body under every hit, a bigger drum.',tone:.9,body:0,crack:3,box:0,ring:.7},
+  crack:{name:'Crack',text:'Bright and cutting, it jumps out of the mix.',tone:.4,body:-1,crack:5,box:0,ring:.7},
+  dry:{name:'Dry',text:'Short and controlled: ringing and boxiness go first.',tone:.4,body:0,crack:2,box:-5,ring:1.2}
+};
+// typical kick and snare levels in studio recordings, in dB relative to all the hits together
+const STUDIO={low:.5,mud:-14.5,click:-16,body:-2,box:-3,crack:-10};
+const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},hide:false,tab:'sound'};
+let orig=false,busy=false,file=null,demoFile=null,downloads=null,cancel=null;
+
+/* ---------- audio chain, the same for playback and export ---------- */
+const dB=v=>20*Math.log10(Math.max(v,1e-6)),lin=v=>Math.pow(10,v/20);
+// tanh over a range of ±4, so peaks above 0 dB are not clipped hard
+function curve(d){const n=4097,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.tanh(d*4*(i/(n-1)*2-1))/d/4;return a}
+// the Web Audio compressor adds make-up gain by itself: this removes it
+const unMake=(th,ra)=>lin(.6*th*(1-1/ra));
+const irs={};
+function impulse(sr,type){
+  return irs[type+sr]??=(()=>{
+    const {dur,pre,hi,early}=REVERBS[type],p=Math.round(pre/1000*sr),n=p+Math.round(dur*1.1*sr),b=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});
+    let s=1234;const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/2147483648-1,a=1-Math.exp(-2*Math.PI*3000/sr);
+    for(let ch=0;ch<2;ch++){
+      const d=b.getChannelData(ch);let lp=0;
+      for(let i=p;i<n;i++){
+        // below and above 3 kHz the tail fades at different speeds, as in a real room
+        const t=(i-p)/sr,x=rnd();lp+=a*(x-lp);
+        d[i]=(lp*Math.pow(10,-3*t/dur)*2+(x-lp)*Math.pow(10,-3*t/(dur*hi))*.55)*Math.min(1,t/.004);
+      }
+      for(let e=0;e<early;e++){const i=p+Math.round((.002+.045*(e+Math.abs(rnd()))/early)*sr);if(i<n)d[i]+=rnd()*3*(1-e/early/1.4)}
+      let e=0;for(const v of d)e+=v*v;e=Math.sqrt(e);for(let i=0;i<n;i++)d[i]/=e; // same energy for every space
+    }
+    return b;
+  })();
+}
+function buildChain(c){
+  const gain=v=>{const n=c.createGain();n.gain.value=v;return n};
+  const eq=(type,f,q=.7)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
+  const dyn=(at,re,kn)=>{const n=c.createDynamicsCompressor();n.threshold.value=0;n.ratio.value=1;n.attack.value=at;n.release.value=re;n.knee.value=kn;return n};
+  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),stage=gain(1);
+  const hp=eq('highpass',5),box=eq('peaking',400,1.1),kick=eq('peaking',70,.9),att=eq('peaking',3500,.8),cym=eq('highshelf',7000);
+  // two bands split at 2 kHz: each follows its own gain curve, computed in advance
+  const BW=Math.SQRT1_2,bw=t=>[0,1].map(()=>eq(t,XOVER,t==='lowpass'||t==='highpass'?dB(BW):BW)),[l1,l2]=bw('lowpass'),[h1,h2]=bw('highpass');
+  const gl=gain(1),gh=gain(1),dl=gain(0),dh=gain(0),split=c.createChannelSplitter(2),sum=gain(1);
+  ctl.connect(split);split.connect(dl,0);split.connect(dh,1);dl.connect(gl.gain);dh.connect(gh.gain);
+  const comp=dyn(.03,.25,12),trim=gain(1),wIn=gain(.25),shaper=c.createWaveShaper(),wOut=gain(4);
+  const rCut=eq('highpass',200),conv=new ConvolverNode(c,{disableNormalization:true}),rWet=gain(0),rOut=gain(1),pre=gain(1),lim=dyn(.001,.12,0),post=gain(1);
+  fix.connect(stage); // cymbal correction, added to the original
+  // kick and snare: layers under the hits, and equalisers that open only while the drum sounds
+  const lay=gain(1),parts=c.createChannelSplitter(4),sub=gain(0),tone=gain(0);
+  lay.connect(parts);parts.connect(sub,0);parts.connect(tone,1);sub.connect(stage);tone.connect(stage);
+  const gate=(ch,f,q)=>{const b=eq('bandpass',f,q),g=gain(0),amt=gain(0);stage.connect(b).connect(g).connect(hp);parts.connect(amt,ch);amt.connect(g.gain);return{f:b.frequency,amt:amt.gain}};
+  const kClick=gate(2,3800,.7),kMud=gate(2,330,.9),sBody=gate(3,210,1.1),sBox=gate(3,560,1),sCrack=gate(3,2400,.45),sRing=gate(3,600,8);
+  input.connect(stage).connect(hp).connect(box).connect(kick).connect(att).connect(cym);
+  cym.connect(l1).connect(l2).connect(gl).connect(sum);cym.connect(h1).connect(h2).connect(gh).connect(sum);
+  sum.connect(comp).connect(trim).connect(wIn).connect(shaper).connect(wOut).connect(rOut);
+  // last effect in the chain: only the limiter follows, to avoid distortion
+  wOut.connect(rCut).connect(conv).connect(rWet).connect(rOut);
+  rOut.connect(pre).connect(lim).connect(post).connect(output);
+  let warm=0,rev='off',revT=0;
+  function apply({on,k,rev:R,cym:Y,kick:KS,snare:SS},p,now){
+    const set=(a,v)=>{if(now)a.value=v;else a.setTargetAtTime(v,c.currentTime,.03)};
+    set(stage.gain,p.stage);
+    set(hp.frequency,on.clean?35:5);
+    set(box.frequency,p.box.f);set(kick.frequency,p.kick.f);
+    set(box.gain,on.box?p.box.g*k:0);set(att.gain,on.attack?p.attack.g*k:0);
+    const K=KICKS[KS.type],kA=KS.type==='off'?0:KS.amt,V=SNARES[SS.type],sA=SS.type==='off'?0:SS.amt,q=p.kit,m=q?.m,open=v=>lin(v)-1;
+    const nk=q&&q.hits[0].length>0,ns=q&&q.hits[1].length>0,off=(id,a,b)=>clamp((STUDIO[id]-m[id])*.7,a,b); // what is missing compared with a studio
+    set(kick.gain,kA?p.kick.g*Math.min(1.2,kA)*(nk?0:1):0);
+    set(sub.gain,nk&&kA?q.sub*K.sub*kA:0);set(tone.gain,ns&&sA?q.tone*V.tone*sA:0);
+    set(kClick.amt,nk&&kA?open((off('click',-1,5)+K.click)*kA):0);set(kMud.amt,nk&&kA?open((off('mud',-6,0)+K.mud)*kA):0);
+    if(ns){set(sBody.f,q.sf);set(sRing.f,q.ringF)}
+    set(sBody.amt,ns&&sA?open((off('body',-2,4)+V.body)*sA):0);set(sBox.amt,ns&&sA?open((off('box',-3,4)+V.box)*sA):0);
+    set(sCrack.amt,ns&&sA?open((off('crack',-2,5)+V.crack)*sA):0);set(sRing.amt,ns&&sA?open(-clamp((q.ring-5)*V.ring,0,14)*sA):0);
+    const y=CYMS[Y.type],on2=Y.type!=='off';
+    set(fix.gain,on2?Math.min(1.2,y.fix*Y.amt):0);if(on2)set(cym.frequency,y.f);set(cym.gain,on2?((y.g>0?0:p.cym.g)+y.g)*Y.amt:0);
+    set(dl.gain,on.punch?k:0);set(dh.gain,on.punch?k:0);
+    const th=-24*k;set(comp.threshold,on.comp?th:0);set(comp.ratio,on.comp?2:1);set(trim.gain,on.comp?unMake(th,2):1);
+    const wet=R.type==='off'?0:WET*Math.pow(R.amt,1.3),swap=()=>{rev=R.type;if(rev!=='off'){conv.buffer=impulse(c.sampleRate,rev);rCut.frequency.value=REVERBS[rev].low}};
+    clearTimeout(revT);
+    if(now){if(R.type!=='off')swap();set(rWet.gain,wet)}
+    else if(R.type===rev||R.type==='off')set(rWet.gain,wet);
+    else{rWet.gain.setTargetAtTime(0,c.currentTime,.01);revT=setTimeout(()=>{swap();rWet.gain.setTargetAtTime(wet,c.currentTime,.02)},rev==='off'?0:60)} // fade out before switching space
+    set(pre.gain,p.pre);set(lim.threshold,on.loud?-3:0);set(lim.ratio,on.loud?20:1);set(post.gain,on.loud?unMake(-3,20):1);
+    const w=on.warm?.6+.6*k:0;if(w!==warm){shaper.curve=w?curve(w):null;warm=w}
+  }
+  return{input,output,ctl,fix,lay,apply,eqs:[hp,box,kick,att,cym]};
+}
+
+/* ---------- analysis: every recording gets its own settings ---------- */
+/* Repairs the cymbals. Returns only the difference to add to the original, so
+   the amount stays adjustable. Self-contained: also runs inside a Worker. */
+function cymbalFix(chs,sr,opt){
+  // opt.stats: result of the overall listen already done, to work on one section only
+  const LG=10/Math.LN10,EX=Math.LN10/20;
+  const O=Object.assign({ringTh:1.5,ringK:.9,dynTh:4,dynK:.6,maxCut:14,washRef:-19,washK:.65,washMax:8},opt);
+  const N=sr>60000?4096:2048,H=N/4,n=chs[0].length,two=chs.length>1,M=N/2,hz=sr/N;
+  const cos=new Float64Array(M),sin=new Float64Array(M),win=new Float64Array(N),rev=new Uint32Array(N),bits=Math.log2(N);
+  for(let i=0;i<M;i++){cos[i]=Math.cos(2*Math.PI*i/N);sin[i]=-Math.sin(2*Math.PI*i/N)}
+  for(let i=0;i<N;i++){win[i]=Math.sqrt(.5-.5*Math.cos(2*Math.PI*i/N));let r=0;for(let b=0;b<bits;b++)r|=(i>>b&1)<<(bits-1-b);rev[i]=r}
+  const re=new Float64Array(N),im=new Float64Array(N);
+  const fft=()=>{
+    for(let i=0;i<N;i++){const j=rev[i];if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+    for(let a=0;a<N;a+=2){const b=a+1,x=re[b],y=im[b];re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y}
+    for(let h=2;h<N;h*=2){const L=h*2,s=N/L;for(let k=0;k<h;k++){const c=cos[k*s],d=sin[k*s];for(let a=k;a<N;a+=L){const b=a+h,rb=re[b],ib=im[b],x=rb*c-ib*d,y=rb*d+ib*c;re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y}}}
+  };
+  // the two channels travel together as real and imaginary part
+  const load=o=>{const a=chs[0],b=two?chs[1]:null;for(let i=0;i<N;i++){const j=o+i,v=j>=0&&j<n;re[i]=v?a[j]*win[i]:0;im[i]=v&&b?b[j]*win[i]:0}fft()};
+  const bin=f=>Math.min(M-2,Math.round(f/hz)),lo=bin(1800),hi=bin(15000),K=hi-lo+1;
+  const P=new Float64Array(K),pow=()=>{for(let k=0;k<K;k++){const a=k+lo,b=N-a;P[k]=(re[a]*re[a]+im[a]*im[a]+re[b]*re[b]+im[b]*im[b])/2+1e-9}};
+  const band=(f,g)=>{let s=0;for(let k=bin(f);k<bin(g);k++)s+=re[k]*re[k]+im[k]*im[k]+re[N-k]*re[N-k]+im[N-k]*im[N-k];return LG*Math.log(s/2+1e-9)};
+  const pre=new Float64Array(K+1),smooth=(d,out,w)=>{ // moving average, a fraction of an octave wide
+    for(let k=0;k<K;k++)pre[k+1]=pre[k]+d[k];
+    for(let k=0;k<K;k++){const r=Math.max(2,Math.round((k+lo)*w)),a=k>r?k-r:0,b=k+r+1<K?k+r+1:K;out[k]=(pre[b]-pre[a])/(b-a)}};
+  const frames=Math.ceil((n+N)/H),step=Math.max(1,Math.floor(frames/900));
+  // 1) overall listen: where the cymbals ring and how loud they are against the hits
+  const ring=new Float64Array(K);let hit,top,peaks=0,wash,cut;
+  if(O.stats){({hit,top,peaks,wash,cut}=O.stats);ring.set(O.stats.ring)}else{
+  const LT=new Float64Array(K),hf=[],bodyL=[];
+  const spec=[];
+  for(let f=3;f<frames;f+=step){load(f*H-N);pow();const h=band(3000,12000),b=band(100,1200);hf.push(h);bodyL.push(b);spec.push(Float32Array.from(P))}
+  const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+  hit=pct(bodyL,.95);top=pct(hf,.98);let used=0;
+  spec.forEach((S,i)=>{if(hf[i]>top-32){const g=Math.pow(10,-hf[i]/10);for(let k=0;k<K;k++)LT[k]+=S[k]*g;used++}});
+  const ld=LT.map(v=>10*Math.log10(v/Math.max(1,used)+1e-15)),env=new Float64Array(K),fine=new Float64Array(K);
+  smooth(ld,fine,.006);smooth(ld,env,.14);
+  for(let k=0;k<K;k++){ring[k]=Math.min(O.maxCut,Math.max(0,fine[k]-env[k]-O.ringTh)*O.ringK);if(k>0&&ring[k]>3&&ring[k-1]<=3)peaks++}
+  wash=pct(hf,.5)-hit;cut=Math.min(O.washMax,Math.max(0,(wash-O.washRef)*O.washK));
+  }
+  if(O.info)return{hit,top,peaks,wash,cut,ring};
+  // weight by frequency: 3-7 kHz is the harsh zone, the air stays above it
+  const W=new Float64Array(K),fade=new Float64Array(K);
+  for(let k=0;k<K;k++){const f=(k+lo)*hz;fade[k]=Math.min(1,Math.max(0,(f-1900)/900))*Math.min(1,Math.max(0,(15000-f)/1500));W[k]=f<7000?1:Math.max(.55,1-.45*Math.log2(f/7000)/.7)}
+  // 2) frame-by-frame correction, leaving the instant of the hit untouched
+  const out=chs.slice(0,2).map(()=>new Float32Array(n)),avg=new Float64Array(K),d=new Float64Array(K),e=new Float64Array(K),G=new Float64Array(K);
+  let guard=0,p1=-120,first=true;const aP=Math.exp(-H/sr/.07),aG=Math.exp(-H/sr/.02),dec=Math.exp(-H/sr/.045),nrm=1/N/2;
+  for(let f=0;f<frames;f++){
+    const o=f*H-N+H;load(o);pow();
+    const lv=band(1500,9000);if(lv-p1>5&&lv>top-30)guard=1;else guard*=dec;p1+=(lv-p1)*.6;
+    const h=band(3000,12000),need=cut*Math.min(1,Math.max(0,(h-(top-34))/8));
+    for(let k=0;k<K;k++){avg[k]=first?P[k]:aP*avg[k]+(1-aP)*P[k];d[k]=LG*Math.log(avg[k])}
+    smooth(d,e,.14);
+    for(let k=0;k<K;k++){
+      const dyn=Math.max(0,d[k]-e[k]-ring[k]*.6-O.dynTh)*O.dynK;
+      const w=-(Math.min(O.maxCut,ring[k]*(1-.35*guard)+dyn*(1-guard))+need*W[k]*(1-.85*guard))*fade[k];
+      G[k]=first?w:aG*G[k]+(1-aG)*w;
+    }
+    first=false;
+    for(let k=0;k<lo;k++){re[k]=im[k]=0;if(k)re[N-k]=im[N-k]=0}
+    for(let k=hi+1;k<=N-hi-1;k++)re[k]=im[k]=0;
+    for(let k=0;k<K;k++){const g=Math.exp(G[k]*EX)-1,a=k+lo,b=N-a;re[a]*=g;im[a]*=g;re[b]*=g;im[b]*=g}
+    // inverse transform: swap real and imaginary part
+    for(let i=0;i<N;i++){const t=re[i];re[i]=im[i];im[i]=t}fft();
+    for(let i=0;i<N;i++){const j=o+i;if(j>=0&&j<n){const w=win[i]*nrm;out[0][j]+=im[i]*w;if(two)out[1][j]+=re[i]*w}}
+  }
+  return{delta:out,wash,cut,peaks};
+}
+
+// long files are split into sections processed in parallel, off the page
+const worker=src=>{const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(u);URL.revokeObjectURL(u);return w};
+const cymWorker=()=>worker(cymbalFix+';onmessage=e=>{const{chs,sr,opt}=e.data,r=cymbalFix(chs,sr,opt);postMessage(r,(r.delta||[]).map(d=>d.buffer))}');
+const ask=(w,chs,sr,opt)=>new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=e=>{e.preventDefault?.();no(Error(e.message||'worker'))};w.postMessage({chs,sr,opt},chs.map(c=>c.buffer))});
+// kick and snare: find the hits and prepare the layers
+async function drums(b){
+  await script('lib/drums.js');
+  const sr=b.sampleRate,src=chans(b).slice(0,2);let w,r;
+  try{w=worker(DrumFix.source);r=await ask(w,src.map(c=>c.slice()),sr,STUDIO)}
+  catch(e){console.warn('Worker unavailable:',e.message);await pause();r=DrumFix.run(src,sr,STUDIO)}
+  finally{w?.terminate()}
+  const lay=new AudioBuffer({numberOfChannels:4,length:r.lay[0].length,sampleRate:sr/4});r.lay.forEach((l,i)=>lay.getChannelData(i).set(l));delete r.lay;
+  return{kit:r,lay};
+}
+const fixes=new WeakMap(),fixed=new WeakMap();
+const repair=b=>{
+  if(!fixes.has(b))fixes.set(b,(async()=>{
+    const kitP=drums(b).catch(e=>{console.error(e);return{}});
+    const sr=b.sampleRate,src=chans(b).slice(0,2),n=b.length,H=512*(sr>60000?2:1),M=H*60,S=H*Math.round(20*sr/H),out=new AudioBuffer({numberOfChannels:src.length,length:n,sampleRate:sr}),starts=[];
+    for(let o=0;o<n;o+=S)starts.push(o);
+    let pool=[],stats;
+    try{pool=[cymWorker()];stats=await ask(pool[0],src.map(c=>c.slice()),sr,{info:1})}
+    catch(e){console.warn('Worker unavailable, processing in the page:',e.message);pool.forEach(w=>w.terminate());pool=[null];await pause();stats=cymbalFix(src,sr,{info:1})}
+    while(pool[0]&&pool.length<Math.min(4,starts.length,(navigator.hardwareConcurrency||4)-1))pool.push(cymWorker());
+    try{await Promise.all(pool.map(async w=>{
+      while(starts.length){
+        const o=starts.shift(),a=Math.max(0,o-M),z=Math.min(n,o+S),part=src.map(c=>c.slice(a,Math.min(n,z+H*4)));
+        if(!w)await pause();
+        const{delta}=w?await ask(w,part,sr,{stats}):cymbalFix(part,sr,{stats});
+        delta.forEach((d,i)=>out.getChannelData(i).set(d.subarray(o-a,z-a),o));
+      }}))}finally{pool.forEach(w=>w?.terminate())}
+    const r={delta:out,peaks:stats.peaks,cut:stats.cut,...tune(b,out),...await kitP};fixed.set(b,r);return r;
+  })());
+  return fixes.get(b);
+};
+const XOVER=2000;
+// average spectrum of well-recorded drum mixes, in third octaves from 40 Hz to 16 kHz
+const BANDS=Array.from({length:27},(_,i)=>1000*Math.pow(2,(i-14)/3));
+const TARGET=[-9,-7,-6,-6,-6,-7,-7,-7,-8,-11,-12.5,-13,-14,-15,-16,-16.5,-16.5,-16,-15,-14.5,-14,-14,-14,-14,-14,-14.5,-16];
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let L=2;L<=n;L*=2){const a=-2*Math.PI/L;for(let k=0;k<L/2;k++){const wr=Math.cos(a*k),wi=Math.sin(a*k);for(let i=k;i<n;i+=L){const j=i+L/2,x=re[j]*wr-im[j]*wi,y=re[j]*wi+im[j]*wr;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}
+}
+const chans=b=>Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
+function spectrum(b,add){
+  const N=8192,ch=[...chans(b),...(add?chans(add):[])],frames=Math.min(160,Math.max(1,Math.floor(b.length/N))),hop=Math.max(0,(b.length-N)/Math.max(1,frames-1)),all=[];
+  for(let f=0;f<frames;f++){
+    const re=new Float64Array(N),im=new Float64Array(N),o=Math.floor(f*hop);
+    for(const c of ch)for(let i=0;i<N;i++)re[i]+=(c[o+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/N));
+    fft(re,im);
+    all.push(BANDS.map(c=>{const h=b.sampleRate/N,a=Math.max(1,Math.round(c*.891/h)),z=Math.max(a+1,Math.round(c*1.122/h));let s=0;for(let i=a;i<z&&i<N/2;i++)s+=re[i]**2+im[i]**2;return s}));
+  }
+  const tot=x=>x.reduce((a,v)=>a+v,0);all.sort((a,c)=>tot(c)-tot(a));
+  const use=all.slice(0,Math.ceil(all.length*.7));
+  return BANDS.map((_,i)=>10*Math.log10(use.reduce((a,x)=>a+x[i],0)/use.length+1e-12));
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function tune(b,add){
+  const s=spectrum(b,add),mean=a=>a.reduce((x,v)=>x+v,0)/a.length,at=(lo,hi)=>BANDS.map((f,i)=>i).filter(i=>BANDS[i]>=lo&&BANDS[i]<=hi);
+  let ex=s.map((v,i)=>v-TARGET[i]);const m=mean(at(150,9000).map(i=>ex[i]));ex=ex.map(v=>v-m);
+  const avg=(lo,hi)=>mean(at(lo,hi).map(i=>ex[i]));
+  const near=i=>(ex[i-1]+2*ex[i]+ex[i+1])/4,bi=at(240,850).reduce((a,i)=>near(i)>near(a)?i:a,at(240,850)[0]);
+  const ki=at(48,110).reduce((a,i)=>s[i]>s[a]?i:a,at(48,110)[0]);
+  return{
+    box:{f:BANDS[bi],g:-clamp((near(bi)-1.5)*.8,1,7)},
+    kick:{f:clamp(BANDS[ki],55,90),g:clamp((-avg(48,110)-1.5)*.7,1,7)},
+    attack:{g:clamp((-avg(2400,5200)-1.5)*.7,1,5)},
+    cym:{g:-clamp((avg(6000,13000)-1.5)*.7,1,6)}
+  };
+}
+// gain curve for "Tight hits": lifts the start of each hit and lowers its tail
+async function envelopes(b){
+  const D=4,sr=b.sampleRate/D,n=Math.ceil(b.length/D),oc=new OfflineAudioContext(2,b.length,b.sampleRate),s=oc.createBufferSource(),mg=oc.createChannelMerger(2),mono=oc.createGain();
+  s.buffer=b;mono.channelCount=1;mono.channelCountMode='explicit';s.connect(mono);
+  ['lowpass','highpass'].forEach((t,i)=>{let x=mono;for(let j=0;j<2;j++){const f=oc.createBiquadFilter();f.type=t;f.frequency.value=XOVER;f.Q.value=dB(Math.SQRT1_2);x.connect(f);x=f}x.connect(mg,0,i)});
+  mg.connect(oc.destination);s.start();
+  const r=await oc.startRendering(),out=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr}),co=ms=>Math.exp(-1000/(ms*sr));
+  const SET=[{rel:28,hold:450,ratio:.55,max:9,att:4},{rel:18,hold:350,ratio:.45,max:7,att:3}];
+  for(let c=0;c<2;c++){
+    const x=r.getChannelData(c),o=out.getChannelData(c),P=SET[c],rf=co(P.rel),rs=co(P.hold),as=co(18),up=co(.6),dn=co(12);let F=1e-5,S=1e-5,A=1e-5,g=0;
+    const look=Math.round(.0015*sr);
+    for(let i=0;i<n;i++){
+      let v=1e-5;for(let j=i*D,e=Math.min(b.length,j+D);j<e;j++)v=Math.max(v,Math.abs(x[j]));
+      F=Math.max(v,F*rf);S=Math.max(v,S*rs);A=as*A+(1-as)*F;
+      const want=Math.max(-P.max,P.ratio*dB(F/S))+clamp(.5*dB(F/A),0,P.att);
+      const q=want>g?up:dn;g=q*g+(1-q)*want;
+      if(i>=look)o[i-look]=lin(g)-1;
+      if((i&0x7ffff)===0x7ffff)await pause();
+    }
+  }
+  return out;
+}
+// perceived loudness (LUFS) and peak of a section, with or without filters
+async function loudness(b,t,plan){
+  const sr=b.sampleRate,len=Math.min(b.length,Math.round(8*sr)),oc=new OfflineAudioContext(2,len,sr),mono=oc.createGain(),mg=oc.createChannelMerger(2);
+  const k1=oc.createBiquadFilter(),k2=oc.createBiquadFilter();k1.type='highshelf';k1.frequency.value=1500;k1.gain.value=4;k2.type='highpass';k2.frequency.value=38;k2.Q.value=-6;
+  mono.channelCount=1;mono.channelCountMode='explicit';mono.connect(mg,0,0);mono.connect(k1).connect(k2).connect(mg,0,1);mg.connect(oc.destination);
+  if(plan){const c=buildChain(oc);c.apply({...state,on:{...state.on,loud:false}},{...plan,pre:1},true);feed(oc,b,plan,c.input,c).go(0,t);c.output.connect(mono)}
+  else feed(oc,b,null,mono).go(0,t);
+  const r=await oc.startRendering(),x=r.getChannelData(0),y=r.getChannelData(1),B=Math.round(.4*sr),pw=[];
+  let peak=1e-6;for(let i=0;i<x.length;i++)peak=Math.max(peak,Math.abs(x[i]));
+  for(let i=0;i+B<=y.length;i+=B>>1){let e=0;for(let j=i;j<i+B;j++)e+=y[j]*y[j];pw.push(e/B)}
+  if(!pw.length)pw.push(1e-9);
+  const m=pw.reduce((a,v)=>a+v,0)/pw.length,u=pw.filter(v=>v>=m/10);
+  return{L:-.691+10*Math.log10(2*u.reduce((a,v)=>a+v,0)/u.length+1e-9),peak:dB(peak)};
+}
+// sound and gain curve always start together
+function feed(c,b,p,dest,ch){
+  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
+  return{go(w=0,t=0){for(const s of all)s.start(w,t)},rate(v){for(const s of all)s.playbackRate.value=v},loop(){for(const s of all)s.loop=true},stop(){for(const s of all){try{s.stop()}catch{}s.disconnect()}}};
+}
+const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},cym:{g:-2}};
+const plans=new WeakMap();
+const prepare=b=>{
+  if(!plans.has(b))plans.set(b,(async()=>{
+    const ch=chans(b),W=b.sampleRate*8|0;let best=0,t=0; // loudest section, used to measure the volume
+    for(let o=0;o<b.length;o+=W>>1){let e=0;for(let i=o;i<Math.min(b.length,o+W);i+=16)e+=ch[0][i]**2;if(e>best){best=e;t=o/b.sampleRate}}
+    t=Math.max(0,Math.min(t,b.duration-8));
+    const orig=await loudness(b,t);
+    return{...NEUTRAL,...tune(b),env:await envelopes(b),stage:lin(clamp(-20-orig.L,-20,24)),orig,t};
+  })());
+  return plans.get(b);
+};
+async function balance(b){
+  const p={...await prepare(b),...fixed.get(b)},w=await loudness(b,p.t,p);
+  // "Final volume" aims at -14 LUFS, limiting peaks by 6 dB at most; without it, the original volume is kept
+  const g=state.on.loud?Math.min(-14-w.L,3-w.peak):Math.min(p.orig.L-w.L,-1-w.peak);
+  return{...p,pre:lin(g),dry:lin(Math.min(w.L+g-p.orig.L,-1-p.orig.peak))};
+}
+
+/* ---------- live playback ---------- */
+const AC=window.AudioContext||window.webkitAudioContext;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // audible even when the phone is on silent
+const ctx=new AC(),src=ctx.createGain(),chain=buildChain(ctx),wetG=ctx.createGain(),dryG=ctx.createGain(),master=ctx.createGain(),an=ctx.createAnalyser();
+an.fftSize=2048;an.smoothingTimeConstant=.2;dryG.gain.value=0;
+src.connect(chain.input);chain.output.connect(wetG).connect(master);src.connect(dryG).connect(master);master.connect(an).connect(ctx.destination);
+const video=$('video');
+let plan=NEUTRAL,levelT=0,levelN=0;
+// measure the volume again after every change: compare the tone, not who is louder
+function level(wait=120){
+  clearTimeout(levelT);const n=++levelN;
+  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta&&!plan.delta;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
+}
+const elG=ctx.createGain(),volG=ctx.createGain();
+ctx.createMediaElementSource(video).connect(elG).connect(src);volG.connect(src);
+const wake=()=>{if(ctx.state!=='running')ctx.resume().catch(()=>{})};
+video.addEventListener('play',wake);
+for(const t of['pointerdown','pointerup','keydown'])addEventListener(t,wake,true);
+
+/* File audio does not go through the video tag, which stays silent in some browsers:
+   the decoded buffer is played, following the position of the video. */
+let live=null,node=null,ref=null,lastSync=0;
+function setLive(b,p){live=b;plan=p||NEUTRAL;chain.apply(state,plan);elG.gain.value=b?0:1;if(orig)setOrig(true);refresh();sync()}
+function sync(){
+  if(node){node.stop();node=null}
+  volG.gain.value=video.muted?0:video.volume;
+  if(!live||video.paused||video.seeking||video.ended||video.readyState<2||ctx.state!=='running')return;
+  const lag=busy?0:Math.min(.5,ctx.outputLatency||0),t=video.currentTime+lag; // head start for bluetooth headphones
+  if(t>=live.duration)return;
+  node=feed(ctx,live,plan,volG,chain);node.rate(video.playbackRate);node.go(0,t);
+  ref={c:ctx.currentTime,t:video.currentTime};lastSync=performance.now();
+}
+function follow(){
+  if(!live||video.paused||video.seeking||performance.now()-lastSync<700)return;
+  if(!node){if(ctx.state==='running'&&video.currentTime<live.duration-.6)sync();return}
+  if(Math.abs(ref.t+(ctx.currentTime-ref.c)*video.playbackRate-video.currentTime)>.07)sync();
+}
+for(const t of['playing','pause','seeking','seeked','waiting','ended','ratechange'])video.addEventListener(t,sync);
+video.addEventListener('volumechange',()=>{volG.gain.value=video.muted?0:video.volume});
+ctx.addEventListener('statechange',sync);
+const ICON={play:'M10 6l19 11-19 11z',pause:'M9 7h6v20H9zM19 7h6v20h-6z'};
+const ppText=()=>{const p=video.paused;$('pp').innerHTML='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="'+ICON[p?'play':'pause']+'" fill="currentColor"/></svg>';$('pp').setAttribute('aria-label',p?'Play':'Pause')};
+ppText();for(const t of['play','pause','ended','emptied'])video.addEventListener(t,ppText);
+$('pp').onclick=()=>{wake();if(video.paused)video.play().catch(e=>{if(e.name!=='AbortError')say('The browser won’t start the video: '+e.message)});else video.pause()};
+video.onclick=()=>$('pp').click();
+$('beep').onclick=async()=>{
+  // suspending and resuming picks up the system's current audio output
+  const h=$('heard');h.hidden=false;h.textContent='Beeping…';
+  const timeout=new Promise(r=>setTimeout(r,2000));
+  await Promise.race([ctx.suspend().then(()=>ctx.resume()).catch(()=>{}),timeout]);
+  if(ctx.state!=='running'){h.textContent='The browser can’t open this device’s audio output. Check your headphones in the sound settings, then reload the page.';return}
+  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.1;o.frequency.value=660;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.02);g.gain.setValueAtTime(.4,t+.6);g.gain.linearRampToValueAtTime(0,t+.7);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.8);
+  h.textContent='Did you hear a beep? If so, the output works. If not, the sound is lost outside this app: check that the tab isn’t muted and which audio output your device uses.';
+};
+function setOrig(v){orig=v;$('orig').setAttribute('aria-pressed',v);$('filt').setAttribute('aria-pressed',!v);refresh();wetG.gain.setTargetAtTime(v?0:1,ctx.currentTime,.01);dryG.gain.setTargetAtTime(v?plan.dry:0,ctx.currentTime,.01)}
+
+/* ---------- demo beat: synthetic drums with the flaws of a phone ---------- */
+async function makeDemo(){
+  const sr=ctx.sampleRate,beat=60/96,len=16*beat,oc=new OfflineAudioContext(1,Math.round(len*sr),sr);
+  const eq=(type,f,g,q=1)=>{const n=oc.createBiquadFilter();n.type=type;n.frequency.value=f;n.gain.value=g;n.Q.value=q;return n};
+  const bus=oc.createGain();bus.gain.value=.3;
+  bus.connect(eq('lowshelf',130,-7)).connect(eq('peaking',430,7,1.3)).connect(eq('highshelf',7000,5)).connect(oc.destination);
+  const nb=oc.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const env=(t,v,d)=>{const g=oc.createGain();g.gain.setValueAtTime(0,0);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);g.connect(bus);return g};
+  const tone=(t,f0,f1,v,d)=>{const o=oc.createOscillator();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.1);o.connect(env(t,v,d));o.start(t);o.stop(t+d)};
+  const noise=(t,type,f,v,d)=>{const n=oc.createBufferSource();n.buffer=nb;n.loop=true;n.connect(eq(type,f,0,.7)).connect(env(t,v,d));n.start(t,t%1);n.stop(t+d)};
+  for(let b=0;b<4;b++){
+    const at=x=>(b*4+x)*beat;
+    for(const x of b%2?[0,1.5,2.5]:[0,2,2.5]){tone(at(x),140,50,1,.4);noise(at(x),'bandpass',3000,.25,.02)}
+    for(const x of b===3?[1,3,3.5,3.75]:[1,3]){noise(at(x),'bandpass',1900,.9,.22);tone(at(x),230,180,.5,.14)}
+    for(let x=0;x<4;x+=.5)noise(at(x),'highpass',7000,x%1?.18:.28,.07);
+  }
+  noise(0,'highpass',4500,.4,1.8);
+  const hiss=oc.createBufferSource(),hg=oc.createGain();hiss.buffer=nb;hiss.loop=true;hg.gain.value=.008;hiss.connect(hg).connect(bus);hiss.start();
+  return oc.startRendering();
+}
+/* ---------- reading .mov/.mp4 without relying on the browser's codecs ---------- */
+const scripts={};
+const script=src=>scripts[src]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{delete scripts[src];no(Error('Not loaded: '+src))};document.head.append(e)});
+const isMovie=f=>/\.(mov|qt|mp4|m4v|m4a)$/i.test(f.name)||/^(video\/(quicktime|mp4)|audio\/(mp4|x-m4a))$/.test(f.type);
+async function openMovie(f){
+  await script('lib/mediabunny.js');
+  const MB=window.Mediabunny,input=new MB.Input({source:new MB.BlobSource(f),formats:MB.ALL_FORMATS});
+  const vt=await input.getPrimaryVideoTrack();let at=null,codec=null;
+  // recent iPhones add an unreadable spatial track: use the first AAC or PCM one
+  for(const t of await input.getAudioTracks()){const c=await t.getCodec();if(c==='aac'||c?.startsWith('pcm')){at=t;codec=c;break}}
+  return{vt,vcodec:vt&&await vt.getCodec(),at,codec};
+}
+async function movieAudio(m){
+  if(!m.at)throw Error('no readable audio track');
+  const MB=window.Mediabunny,parts=[];let sr=0,t0=0;
+  if(m.codec==='aac'){
+    const {decoder}=await import('./lib/decode-aac.js'),sink=new MB.EncodedPacketSink(m.at);
+    const cfg=await m.at.getDecoderConfig(),d=cfg.description,asc=ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,d.byteLength):new Uint8Array(d);
+    const first=await m.at.getFirstTimestamp();t0=Math.max(0,first);
+    const dec=await decoder({asc,gapless:{start:Math.max(0,-first)}});
+    let batch=[],n=0;
+    const flush=()=>{const o=dec.decode(batch);batch=[];if(o.channelData.length&&o.channelData[0].length){sr=o.sampleRate;parts.push(o.channelData.slice(0,2).map(c=>c.slice()))}};
+    try{for await(const p of sink.packets()){batch.push(p.data);if(batch.length===64){flush();if(++n%8===0)await pause()}}if(batch.length)flush()}
+    finally{dec.free()}
+  }else{
+    let began=false;
+    for await(const {buffer,timestamp} of new MB.AudioBufferSink(m.at).buffers()){
+      if(!began){t0=Math.max(0,timestamp);began=true}
+      sr=buffer.sampleRate;parts.push(Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i)));
+    }
+  }
+  if(!parts.length)throw Error('empty audio track');
+  let at=Math.round(t0*sr);
+  const out=ctx.createBuffer(parts[0].length,at+parts.reduce((n,p)=>n+p[0].length,0),sr);
+  for(const p of parts){p.forEach((c,i)=>out.getChannelData(i).set(c,at));at+=p[0].length}
+  return out;
+}
+let movieP=null,audioP=null;
+const fileAudio=()=>audioP??=(async(f,mp)=>{
+  if(mp)try{return await movieAudio(await mp)}catch(e){console.warn('Direct reading failed, trying the browser:',e.message)}
+  return ctx.decodeAudioData(await f.arrayBuffer());
+})(file,movieP).catch(e=>{audioP=null;throw e});
+function wav(b){
+  const nc=b.numberOfChannels,n=b.length,h=new DataView(new ArrayBuffer(44)),t=(o,x)=>[...x].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0))),bytes=n*nc*2;
+  t(0,'RIFF');h.setUint32(4,36+bytes,true);t(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,nc,true);h.setUint32(24,b.sampleRate,true);h.setUint32(28,b.sampleRate*nc*2,true);h.setUint16(32,nc*2,true);h.setUint16(34,16,true);t(36,'data');h.setUint32(40,bytes,true);
+  const d=new Int16Array(n*nc);for(let c=0;c<nc;c++){const x=b.getChannelData(c);for(let i=0;i<n;i++)d[i*nc+c]=Math.max(-1,Math.min(1,x[i]))*32767}
+  return new Blob([h,d],{type:'audio/wav'});
+}
+
+/* ---------- file ---------- */
+let url=null,movie=null,audioOnly=false;
+const say=t=>{$('status').textContent=t};
+const setSrc=b=>{if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;if(url)video.src=url;else{video.removeAttribute('src');video.load()}};
+function load(f){
+  if(!f||busy)return;
+  if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name))return say('This file doesn’t look like video or audio.');
+  $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;
+  setLive(null);peaks=null;
+  if(isMovie(f)){movieP=openMovie(f);movieP.then(m=>{if(file!==f)return;movie=m;if(video.readyState&&!video.videoWidth)noPicture();refresh()},e=>console.warn(e))}
+  // some browsers refuse the "quicktime" label even when they can read the content
+  setSrc(/\.(mov|qt)$/i.test(f.name)||f.type==='video/quicktime'?f.slice(0,f.size,'video/mp4'):f);
+  say(f===demoFile?'Preparing the demo beat…':'Reading '+f.name+'…');refresh();
+  fileAudio().then(async b=>{
+    const p=await balance(b).catch(e=>{console.error(e)});
+    if(file!==f)return;setLive(b,p);overview(b);repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e));
+    let top=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)top=Math.max(top,Math.abs(d[i]))}
+    if(!busy)say(f===demoFile?'Demo beat':top<.002?'The audio track of '+f.name+' is empty: it was recorded without sound.':f.name);
+  },e=>{console.error(e);if(file===f&&!busy)say('No readable audio track in '+f.name+'.')});
+}
+async function noPicture(){
+  if(audioOnly||!file||!movieP)return;
+  const f=file;audioOnly=true;
+  try{
+    const b=await fileAudio();if(file!==f)return;
+    setSrc(wav(b));$('nopic').hidden=!movie?.vt;
+  }catch(e){console.error(e);if(file===f)say('Can’t read the sound in this file. Try converting it to .mp4.')}
+  refresh();
+}
+$('toDemo').onclick=()=>{if(demoFile){video.pause();load(demoFile)}};
+video.addEventListener('loadedmetadata',()=>{if(!video.videoWidth&&movie?.vt)noPicture();refresh()});
+video.addEventListener('error',()=>{if(!file)return;if(movieP&&!audioOnly)noPicture();else say('The browser can’t play this format. Try a .mov or .mp4 file.')});
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('screen').classList.add('drag')});
+addEventListener('dragleave',()=>$('screen').classList.remove('drag'));
+addEventListener('drop',e=>{e.preventDefault();$('screen').classList.remove('drag');load(e.dataTransfer.files[0])});
+
+/* ---------- controls ---------- */
+const TABS=['sound','kick','snare','cymbals','reverb','files'];
+const showTab=(t,focus)=>{state.tab=t;for(const x of TABS){const on=x===t,b=$('t-'+x);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$(x).hidden=!on;if(on&&focus)b.focus()}for(const b of document.querySelectorAll('[data-go]'))b.classList.toggle('now',b.dataset.go===t);drawn=''};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{showTab(b.dataset.go);remember()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){showTab(b.id.slice(2));remember()}};
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d)showTab(TABS[(TABS.indexOf(state.tab)+d+TABS.length)%TABS.length],true)};
+$('eye').onclick=()=>{state.hide=!state.hide;refresh();remember()};
+// settings stay in this browser, for next time
+const remember=()=>{try{localStorage.setItem('kitlift',JSON.stringify(state))}catch{}};
+$('pads').innerHTML=STAGES.map(([id,n])=>`<button class="pad" id="p-${id}" data-id="${id}"><i></i><span>${n}</span><small></small></button>`).join('');
+$('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${n}">${n}</button>`).join('');
+const canCopy=()=>movie?.vt&&['avc','hevc','av1','vp9'].includes(movie.vcodec);
+const count=(n,w)=>n+' '+w+(n===1?'':'s');
+// how much the low end of the kick grows, measured on the hits
+const lowUp=()=>{const q=plan.kit,g=q.sub*KICKS[state.kick.type].sub*state.kick.amt;return 10*Math.log10(1+Math.pow(10,(q.uK+dB(g)-q.m.low)/10))};
+const kickNote=()=>{
+  if(!plan.kit)return plan.delta?' Hits couldn’t be read here: only the EQ is active.':' Finding the hits…';
+  const n=plan.kit.hits[0].length;return n?` Here: ${count(n,'kick')} found, tuned to ${Math.round(plan.kit.kf)} Hz, ${lowUp()>=1?'low end +'+Math.round(lowUp())+' dB':'low end already strong'}.`:' No kicks found here: only the EQ is active.';
+};
+const snareNote=()=>{
+  if(!plan.kit)return plan.delta?' Hits couldn’t be read here.':' Finding the hits…';
+  const q=plan.kit,n=q.hits[1].length;return n?` Here: ${count(n,'snare hit')} found, body at ${Math.round(q.sf)} Hz${q.ring>6?', ringing at '+Math.round(q.ringF)+' Hz softened':''}.`:' No snare hits found here: nothing changes.';
+};
+const cymNote=()=>{
+  if(!plan.delta)return ' Listening to the cymbals…';
+  const n=plan.peaks,c=Math.round(plan.cut);
+  if(!n&&c<1)return ' They are already clean here: very little to fix.';
+  return ' Here: '+[n?count(n,'metallic ring')+' softened':'',c?'wash down by up to '+c+' dB':''].filter(Boolean).join(', ')+'.';
+};
+// every section has four characters and an amount
+const PARTS={
+  kick:{defs:KICKS,seg:'kicks',p:'k-',text:'kickText',amt:'thump',note:kickNote},
+  snare:{defs:SNARES,seg:'snares',p:'s-',text:'snareText',amt:'snap',note:snareNote},
+  cym:{defs:CYMS,seg:'cyms',p:'c-',text:'cymText',amt:'tame',note:cymNote},
+  rev:{defs:REVERBS,seg:'revs',p:'r-',text:'revText',amt:'wet',note:()=>''}
+};
+for(const [id,P] of Object.entries(PARTS)){
+  $(P.seg).innerHTML=Object.entries(P.defs).map(([t,v])=>`<button id="${P.p+t}" data-t="${t}">${v.name}</button>`).join('');
+  $(P.seg).onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();state[id].type=b.dataset.t;changed()};
+  $(P.amt).oninput=e=>{state[id].amt=e.target.value/100;changed()};
+}
+function refresh(){
+  for(const [id,P] of Object.entries(PARTS)){
+    const {type,amt}=state[id],e=$(P.amt),v=Math.round(amt*100);
+    for(const t in P.defs)$(P.p+t).setAttribute('aria-pressed',type===t);
+    $(P.text).textContent=P.defs[type].text+(type==='off'?'':P.note());e.disabled=type==='off';e.value=v;$(P.amt+'V').textContent=v+'%';
+  }
+  for(const [id] of STAGES){const b=$('p-'+id);b.setAttribute('aria-pressed',state.on[id]);b.lastElementChild.textContent=DESC[id](plan,state.k)}
+  for(const b of $('presets').children){const P=PRESETS[b.dataset.p],off=!P.on.length;b.setAttribute('aria-pressed',STAGES.every(([id])=>state.on[id]===P.on.includes(id))&&state.kick.type===P.kick&&state.snare.type===P.snare&&(state.cym.type==='off')===off&&(!off||state.rev.type==='off'))}
+  $('amount').value=Math.round(state.k*100);$('amountV').textContent=Math.round(state.k*100)+'%';
+  $('mp3').disabled=busy||!downloads||!live;
+  const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
+  $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
+  const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
+  for(const id of['open','toDemo','orig','filt','pp','beep','seek'])$(id).disabled=busy;
+  for(const id of['amount','thump','snap','tame','wet']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
+  const tag=(id,name,v)=>{const {type}=state[id];$('l-'+id).textContent=name+' '+(orig||type==='off'?'—':v||PARTS[id].defs[type].name.toLowerCase())};
+  tag('cym','Cymbals');tag('snare','Snare');tag('kick','Kick',plan.kit?.hits[0].length&&state.kick.type!=='off'&&lowUp()>=1?'+'+Math.round(lowUp())+' dB':'');tag('rev','Reverb',Math.round(state.rev.amt*100)+'%');
+  $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
+}
+function changed(){if(orig&&!busy)setOrig(false);chain.apply(state,plan);refresh();level();remember()}
+$('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b)return;wake();state.on[b.dataset.id]=!state.on[b.dataset.id];changed()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
+$('amount').oninput=e=>{state.k=e.target.value/100;changed()};
+$('orig').onclick=()=>{wake();setOrig(true)};
+$('filt').onclick=()=>{wake();setOrig(false)};
+$('stop').onclick=()=>cancel?.();
+for(const b of document.querySelectorAll('[data-for]'))b.onclick=()=>{const e=$(b.dataset.for);e[b.dataset.d<0?'stepDown':'stepUp']();e.dispatchEvent(new Event('input'))};
+
+/* ---------- export ---------- */
+const progress=p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%'};
+const pause=()=>new Promise(r=>setTimeout(r));
+const base=()=>file.name.replace(/\.[^.]+$/,'')+'-mix';
+async function save(filename,data){
+  try{await downloads.save({filename,data});say(($('keep').hidden?'Saved: ':'Ready: ')+filename)}
+  catch(e){say(e?.code==='declined'?'Save cancelled.':e?.code==='host_unavailable'?'This app can’t save files: open the page in a browser.':'The file couldn’t be saved. Try again.')}
+}
+async function job(fn){
+  if(busy)return;busy=true;progress(0);refresh();
+  try{await fn()}catch(e){console.error(e);say('Something went wrong: this browser may not support the file format.')}
+  finally{busy=false;cancel=null;refresh()}
+}
+async function render(){
+  const buf=await fileAudio();
+  const sr=buf.sampleRate,lat=Math.round(LATENCY*sr),p=(await repair(buf),await balance(buf)),oc=new OfflineAudioContext(2,buf.length+lat,sr),c=buildChain(oc);
+  c.apply(state,p,true);feed(oc,buf,p,c.input,c).go();c.output.connect(oc.destination);
+  const out=await oc.startRendering(),ch=[0,1].map(i=>out.getChannelData(i).subarray(lat));
+  let peak=1e-6;for(const d of ch)for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v}
+  const top=.84; // peak at -1.5 dB: lossy encoding adds a few tenths
+  return{ch,sr,g:Math.min(1,top/peak)};
+}
+$('mp3').onclick=()=>job(async()=>{
+  video.pause();say('Processing the audio…');
+  await script('lame.min.js');
+  const mix=await render(),{sr,g}=mix,ch=mix.ch.map(d=>d.subarray(Math.min(MP3_DELAY,d.length-1)));
+  const enc=new lamejs.Mp3Encoder(2,sr,192),parts=[],N=1152*40,n=ch[0].length;
+  for(let i=0;i<n;i+=N){
+    const [l,r]=ch.map(d=>Int16Array.from(d.subarray(i,i+N),v=>v*g*32767));
+    const o=enc.encodeBuffer(l,r);if(o.length)parts.push(new Uint8Array(o));
+    progress(i/n);await pause();
+  }
+  const o=enc.flush();if(o.length)parts.push(new Uint8Array(o));
+  progress(1);await save(base()+'.mp3',new Blob(parts,{type:'audio/mpeg'}));
+});
+// copies the picture as it is and replaces only the audio track
+async function remux(m){
+  const MB=window.Mediabunny;let stop=false;cancel=()=>{stop=true};refresh();
+  say('Processing the audio…');
+  const {ch,sr,g}=await render(),n=ch[0].length;
+  if(!await MB.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:sr})){await script('lib/aac-encoder.js');window.MediabunnyAacEncoder.registerAacEncoder()}
+  say('Preparing the video…');
+  const blobs=[],patches=[];let end=0;
+  const target=new MB.StreamTarget(new WritableStream({write({data,position}){const b=new Blob([data]);if(position===end){blobs.push(b);end+=b.size}else patches.push([position,b])}}),{chunked:true});
+  const out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:false}),target});
+  const vs=new MB.EncodedVideoPacketSource(m.vcodec),as=new MB.AudioBufferSource({codec:'aac',bitrate:192000});
+  out.addVideoTrack(vs,{rotation:await m.vt.getRotation()});out.addAudioTrack(as);
+  await out.start();
+  const cfg=await m.vt.getDecoderConfig(),dur=await m.vt.computeDuration();
+  const shift=Math.max(0,-await m.vt.getFirstTimestamp());let pos=0,first=true;
+  if(shift>0)await as.add(ctx.createBuffer(2,Math.max(1,Math.round(shift*sr)),sr));
+  const audioTo=async t=>{
+    while(pos<n&&pos/sr<t){
+      const len=Math.min(sr,n-pos),b=ctx.createBuffer(2,len,sr);
+      for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=ch[c][pos+i]*g}
+      pos+=len;await as.add(b);
+    }};
+  for await(const p of new MB.EncodedPacketSink(m.vt).packets()){
+    if(stop){await out.cancel();return say('Cancelled.')}
+    await audioTo(p.timestamp+1);
+    await vs.add(shift?p.clone({timestamp:p.timestamp+shift}):p,first?{decoderConfig:cfg}:undefined);first=false;
+    progress(p.timestamp/dur);
+  }
+  await audioTo(Infinity);await out.finalize();
+  let blob=new Blob(blobs);for(const [at,b] of patches)blob=new Blob([blob.slice(0,at),b,blob.slice(at+b.size)]);
+  progress(1);await save(base()+'.mp4',blob);
+}
+$('vid').onclick=()=>job(async()=>{
+  video.pause();
+  if(canCopy()){
+    try{return await remux(movie)}
+    catch(e){if(!video.videoWidth||!window.MediaRecorder)throw e;console.warn('Copy failed, falling back to recording:',e)}
+  }
+  wake();setOrig(false);video.loop=false;
+  const mt=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const f=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight)),cv=document.createElement('canvas');
+  cv.width=Math.round(video.videoWidth*f/2)*2;cv.height=Math.round(video.videoHeight*f/2)*2;
+  const g=cv.getContext('2d'),dest=ctx.createMediaStreamDestination(),chunks=[];
+  let rolling=true,stopped=false;
+  if(video.currentTime>0){video.currentTime=0;await new Promise(r=>video.addEventListener('seeked',r,{once:true}))}
+  const draw=()=>{if(!rolling)return;g.drawImage(video,0,0,cv.width,cv.height);progress(video.currentTime/video.duration);requestAnimationFrame(draw)};
+  draw();
+  const rec=new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),{mimeType:mt,videoBitsPerSecond:1e7,audioBitsPerSecond:192000});
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const done=new Promise((ok,no)=>{rec.onstop=ok;rec.onerror=no});
+  const finish=()=>{if(rec.state!=='inactive')rec.stop()};
+  cancel=()=>{stopped=true;finish()};
+  master.connect(dest);video.addEventListener('ended',finish,{once:true});
+  refresh();say('Recording the video with the new sound. Keep this page open.');
+  try{rec.start(1000);await video.play();await done}
+  finally{rolling=false;finish();video.pause();video.loop=true;video.removeEventListener('ended',finish);master.disconnect(dest)}
+  if(stopped)return say('Recording cancelled.');
+  await save(base()+(mt.includes('mp4')?'.mp4':'.webm'),new Blob(chunks,{type:mt}));
+});
+
+/* ---------- waveform and dot-matrix kit ---------- */
+let peaks=null;
+function overview(b){
+  const N=240,d=b.getChannelData(0),w=d.length/N,out=[];let top=1e-4;
+  for(let i=0;i<N;i++){let m=0;for(let j=Math.floor(i*w),e=Math.floor((i+1)*w);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));out.push(m);top=Math.max(top,m)}
+  peaks=out.map(v=>v/top);drawn='';
+}
+const cv=$('wave'),g2=cv.getContext('2d'),wave=new Float32Array(2048);
+const size=()=>{const d=devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;drawn=''};
+const ro=new ResizeObserver(size);ro.observe(cv);
+let drawn='',vu=0,peakT=0,last=0,pal={},palT=-1e9;
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+$('seek').oninput=e=>{if(video.duration)video.currentTime=e.target.value/1000*video.duration};
+// colours come from the theme, so canvas and page always match
+function colours(now){
+  if(now-palT<400)return;palT=now;const c=getComputedStyle($('screen')).color,o=getComputedStyle($('meter')),t=document.createElement('i');
+  t.style.cssText='color:var(--acc);background:var(--off);border-color:var(--bg)';$('screen').append(t);const q=getComputedStyle(t),n={ink:c,acc:q.color,off:q.backgroundColor,bg:q.borderTopColor};t.remove();
+  if(n.ink!==pal.ink||n.off!==pal.off){pal=n;drawn='';still=''}
+}
+function drawWave(at){
+  const d=devicePixelRatio||1,W=cv.width/d,H=cv.height/d,n=Math.min(240,Math.floor(W/4)),st=W/n,rows=Math.floor((H-4)/4),mark=plan.kit?.hits[{kick:0,snare:1}[state.tab]],key=[Math.floor(at*n),W,!!peaks,mark?.length].join();
+  if(key===drawn)return;drawn=key;
+  g2.setTransform(d,0,0,d,0,0);g2.clearRect(0,0,W,H);
+  const now=Math.min(n-1,Math.floor(at*n));
+  for(let i=0;i<n;i++){
+    let m=0;if(peaks)for(let j=Math.floor(i*240/n);j<(i+1)*240/n;j++)m=Math.max(m,peaks[j]||0);
+    const h=Math.max(1,Math.round(m*(mark?rows-2:rows)));g2.fillStyle=i===now?pal.acc:i<now?pal.ink:pal.off;
+    for(let y=0;y<(i===now?rows:h);y++)g2.fillRect(i*st,H-6-y*4,st-1,3);
+  }
+  // in the Kick and Snare tabs the top row marks the hits found
+  if(mark&&live){g2.fillStyle=pal.acc;const s=new Set(mark.map(t=>Math.floor(t/1000/live.duration*n)));for(const i of s)g2.fillRect(i*st,H-6-(rows-1)*4,st-1,3)}
+}
+
+/* The kit is drawn in greys on a 128×84 grid, then reduced to dots
+   with a Bayer threshold. A drum darkens when it plays; cymbals throw sparks. */
+const GW=128,GH=84,KICK=1,SNARE=2,TOM=3,HAT=4,CRASH=5,FRAME=6;
+const cells=(()=>{
+  const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d',{willReadFrequently:true}),id=new Uint8Array(GW*GH),lum=new Float32Array(GW*GH);
+  const ink=v=>`rgb(${Math.round(255*(1-v))} 0 0)`;
+  const piece=(n,draw)=>{x.clearRect(0,0,GW,GH);x.save();x.translate(0,11);draw();x.restore();const d=x.getImageData(0,0,GW,GH).data;for(let i=0;i<id.length;i++)if(d[i*4+3]>110){id[i]=n;lum[i]=1-d[i*4]/255}};
+  const line=(...p)=>{x.strokeStyle=ink(.85);x.lineWidth=1;x.beginPath();for(let i=0;i<p.length;i+=2)x[i?'lineTo':'moveTo'](p[i]+.5,p[i+1]+.5);x.stroke()};
+  const oval=(a,b,rx,ry,rot,fill,edge)=>{x.beginPath();x.ellipse(a,b,rx,ry,rot,0,7);x.fillStyle=fill;x.fill();if(edge){x.strokeStyle=ink(edge);x.lineWidth=1;x.stroke()}};
+  const shell=(cx,y,w,h,ry)=>{const g=x.createLinearGradient(cx-w/2,0,cx+w/2,0);[[0,.95],[.28,.3],[.42,.45],[1,1]].forEach(([p,v])=>g.addColorStop(p,ink(v)));x.fillStyle=g;x.beginPath();x.moveTo(cx-w/2,y);x.lineTo(cx-w/2,y+h);x.ellipse(cx,y+h,w/2,ry,0,Math.PI,0,true);x.lineTo(cx+w/2,y);x.fill();
+    x.strokeStyle=ink(1);x.lineWidth=1.2;x.beginPath();x.ellipse(cx,y+h,w/2,ry,0,Math.PI,0,true);x.stroke();x.beginPath();x.ellipse(cx,y+2,w/2,ry,0,Math.PI,0,true);x.stroke();oval(cx,y,w/2,ry,0,ink(.08),1)};
+  piece(FRAME,()=>{line(31,7,37,62);line(37,54,30,64);line(37,54,45,64);line(98,8,94,62);line(94,54,86,64);line(94,54,102,64);line(14,20,14,62);line(14,54,6,64);line(14,54,22,64);line(33,44,25,63);line(33,44,41,63);line(64,16,64,26);line(48,54,41,64);line(80,54,87,64);for(const a of[88,99,110])line(a,40,a,64)});
+  const plate=(a,b,rx,ry,rot)=>{const g=x.createLinearGradient(a-rx,0,a+rx,0);[[0,.75],[.35,.2],[.6,.6],[1,.85]].forEach(([p,v])=>g.addColorStop(p,ink(v)));oval(a,b,rx,ry,rot,g,.95);oval(a,b-1.4,3,1.4,rot,ink(.9))};
+  piece(CRASH,()=>plate(31,6,17,3.2,-.16));piece(CRASH,()=>plate(98,7,19,3.4,.14));
+  piece(TOM,()=>shell(51,15,21,12,3.4));piece(TOM,()=>shell(77,15,21,12,3.4));piece(TOM,()=>shell(99,33,25,22,4));
+  piece(KICK,()=>{const g=x.createRadialGradient(58,36,2,64,43,21);g.addColorStop(0,ink(.02));g.addColorStop(.7,ink(.2));g.addColorStop(1,ink(.5));oval(64,43,20.5,20.5,0,ink(1));oval(64,43,18,18,0,g);oval(72,51,4,4,0,ink(.95))});
+  piece(SNARE,()=>shell(33,35,24,8,3.6));
+  piece(HAT,()=>{plate(14,24,12,1.9,0);oval(14,21.5,12,1.7,0,ink(.55),.95);oval(14,20,2,1.2,0,ink(1))});
+  const B=(a,b)=>{let v=0;for(let q=0;q<3;q++)v=v*4+[[0,2],[3,1]][b>>q&1][a>>q&1];return(v+.5)/64},out=[];
+  for(let i=0;i<id.length;i++)if(id[i])out.push([i%GW,i/GW|0,id[i],lum[i],B(i%GW&7,(i/GW|0)&7)]);
+  return out;
+})();
+const kc=$('kit'),kg=kc.getContext('2d'),kitRO=new ResizeObserver(()=>{const d=devicePixelRatio||1;kc.width=kc.clientWidth*d;kc.height=kc.clientHeight*d;still=''});kitRO.observe(kc);
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),bins=new Uint8Array(an.frequencyBinCount),hit=new Float32Array(7),slow=new Float32Array(7);let still='',sparks=[],was=0;
+const zone=(a,b)=>{const h=ctx.sampleRate/an.fftSize;let s=0,n=0;for(let i=Math.max(1,Math.round(a/h));i<=b/h;i++){s+=bins[i];n++}return n?s/n/255:0};
+function strikes(dt){
+  an.getByteFrequencyData(bins);
+  const v=[0,zone(40,110),Math.min(zone(170,320),zone(1500,3500))*1.25,0,zone(8000,15000),zone(3500,8000)];
+  v[TOM]=Math.max(0,zone(100,220)-v[KICK]*.6); // the kick spills into the tom range
+  const q=plan.kit,now=video.currentTime*1000;
+  if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
+  for(let i=1;i<6;i++){const up=Math.max(0,v[i]-slow[i]);slow[i]+=(v[i]-slow[i])*(1-Math.exp(-dt/.18));const old=hit[i];hit[i]=Math.max(Math.min(1,up*3.2),hit[i]*Math.exp(-dt/.13));if(i>3&&hit[i]-old>.3&&!calm.matches)for(const [a,b,w] of i===4?[[14,32,12]]:[[31,17,17],[98,18,19]])for(let k=0;k<12;k++)sparks.push({x:a+(Math.random()*2-1)*w,y:b,u:(Math.random()-.5)*14,v:-8-Math.random()*22,t:.45})}
+  sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
+}
+function drawKit(){
+  const key=hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
+  const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
+  const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>11)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
+  kg.fillStyle=pal.off;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=pal.ink;dots(0,0); // offset shadow, as on LCD displays
+  // callouts: from the drum to its label
+  kg.strokeStyle=kg.fillStyle=pal.acc;kg.lineWidth=1;
+  for(const [x,y,...to] of[[22,17,10,17,10,9],[108,18,120,18,120,9],[33,46,4,46,4,77],[64,54,64,71,122,71,122,77]]){kg.beginPath();kg.moveTo(x*s,y*s);for(let i=0;i<to.length;i+=2)kg.lineTo(to[i]*s,to[i+1]*s);kg.stroke();kg.fillStyle=pal.bg;kg.fillRect(x*s-4,y*s-4,8,8);kg.strokeRect(x*s-4,y*s-4,8,8)}
+}
+// tapping a drum opens its tab
+kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t){showTab(t);remember()}};
+function frame(now=0){
+  requestAnimationFrame(frame);follow();colours(now);
+  const dur=video.duration||0,at=dur?video.currentTime/dur:0;
+  drawWave(at);
+  const t=dur?clock(video.currentTime)+'/'+clock(dur):'0:00';if($('time').textContent!==t){$('time').textContent=t;$('seek').value=Math.round(at*1000);$('seek').setAttribute('aria-valuetext',t)}
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  an.getFloatTimeDomainData(wave);let e=0,p=0;for(const v of wave){e+=v*v;p=Math.max(p,Math.abs(v))}
+  const want=clamp(1+dB(Math.sqrt(e/wave.length))/42,0,1); // bar from -42 to 0 dBFS
+  vu+=(want-vu)*(1-Math.exp(-dt/(want>vu?.03:.16)));if(p>=.99)peakT=now;
+  $('meter').style.setProperty('--p',Math.round(vu*50)*2+'%');$('meter').classList.toggle('hot',!!peakT&&now-peakT<600);
+  if($('screen').classList.contains('dial')){strikes(dt);drawKit()}
+}
+
+/* ---------- start ---------- */
+function start(d){
+  if(d?.on)for(const [id] of STAGES)if(typeof d.on[id]==='boolean')state.on[id]=d.on[id];
+  if(d?.k>=.5&&d.k<=1.5)state.k=d.k;
+  for(const [id,D] of[['kick',KICKS],['snare',SNARES]])if(Object.hasOwn(D,d?.[id]?.type))state[id]={type:d[id].type,amt:clamp(+d[id].amt||1,.1,1.5)};
+  if(d?.on?.kick===false&&!d.kick)state.kick.type='off'; // settings saved by the previous version
+  if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};else if(d?.on?.cym===false)state.cym.type='off';
+  if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};else if(d?.on?.room)state.rev.type='room';
+  state.hide=d?.hide===true;showTab(TABS.includes(d?.tab)?d.tab:'sound');
+  chain.apply(state,plan);refresh();frame();
+  // the demo is a file like any other
+  makeDemo().then(b=>{demoFile=new File([wav(b)],'Demo beat.wav',{type:'audio/wav'});if(!file)load(demoFile)}).catch(e=>{console.error(e);if(!file)say('Open a video to start')});
+}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('kitlift'))}catch{}
+start(saved);
+// sul telefono il file passa dal menu Condividi (Salva video, File…), che richiede un tocco; altrove si scarica subito
+const byLink=(name,b)=>{const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
+downloads={async save({filename,data}){
+  const f=new File([data],filename,{type:data.type}),k=$('keep');k.hidden=true;
+  if(!matchMedia('(pointer:coarse)').matches||!navigator.canShare?.({files:[f]}))return byLink(filename,data);
+  k.textContent='Save '+filename;k.hidden=false;
+  k.onclick=()=>navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')byLink(filename,data)});
+}};refresh();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+}
+</script>
+</body>
+</html>

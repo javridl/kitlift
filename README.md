@@ -1,2 +1,28 @@
-# kitlift
-light app to enhance drum recordings 
+# Kitlift
+
+Makes drum performances recorded on a phone sound better. Open a video or an audio file, pick the sound you like, save the result.
+
+On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
+
+- Finds every kick and snare hit and reinforces only those moments
+- Cleans clang and wash from cheap cymbals
+- Seven switchable filters, four reverb settings, level-matched before and after
+- Replaces the sound in .mov and .mp4 videos without touching the picture
+- Everything runs in the browser: files are never uploaded
+
+## Run it locally
+
+No build step. Serve the folder with any web server, for example `python3 -m http.server`, then open the address it prints.
+
+## Credits
+
+| Part | Licence |
+|---|---|
+| `lib/decode-aac.js`, `lib/src/aac.wasm.js`: [FAAD2](https://github.com/knik0/faad2) AAC decoder in WebAssembly, from [audiojs/decode](https://github.com/audiojs/decode). Code from FAAD2 is copyright (c) Nero AG, www.nero.com | GPL 2.0, see `lib/LICENSE-decode-aac.txt` |
+| `lib/alac.js`: port of Apple's [ALAC](https://github.com/macosforge/alac) decoder | Apache 2.0 |
+| `lib/mediabunny.js`, `lib/aac-encoder.js`: [Mediabunny](https://github.com/Vanilagy/mediabunny) | MPL 2.0 |
+| `lame.min.js`: [lamejs](https://github.com/zhuker/lamejs) MP3 encoder | LGPL 3.0 |
+| Departure Mono and Redaction 50 fonts | OFL 1.1, see `fonts/` |
+| Hit-detection network in `lib/drums.js`, trained on [E-GMD](https://magenta.tensorflow.org/datasets/e-gmd) by Google Magenta | Dataset CC BY 4.0 |
+
+The rest of the code is released under the GNU GPL 3.0, see `LICENSE`.

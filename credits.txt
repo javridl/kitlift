@@ -1,0 +1,17 @@
+KITLIFT: LICENCES AND CREDITS
+
+Kitlift is free software under the GNU GPL 3.0 (see LICENSE). Its complete source code is the
+set of files served by this site: nothing is compiled or minified apart from the libraries below.
+
+- lib/decode-aac.js, lib/src/aac.wasm.js: FAAD2 <https://github.com/knik0/faad2> AAC decoder in WebAssembly, from audiojs/decode <https://github.com/audiojs/decode>. Code from FAAD2 is copyright (c) Nero AG, www.nero.com
+  Licence: GPL 2.0, see lib/LICENSE-decode-aac.txt
+- lib/alac.js: port of Apple's ALAC <https://github.com/macosforge/alac> decoder
+  Licence: Apache 2.0
+- lib/mediabunny.js, lib/aac-encoder.js: Mediabunny <https://github.com/Vanilagy/mediabunny>
+  Licence: MPL 2.0
+- lame.min.js: lamejs <https://github.com/zhuker/lamejs> MP3 encoder
+  Licence: LGPL 3.0
+- Departure Mono and Redaction 50 fonts
+  Licence: OFL 1.1, see fonts/
+- Hit-detection network in lib/drums.js, trained on E-GMD <https://magenta.tensorflow.org/datasets/e-gmd> by Google Magenta
+  Licence: Dataset CC BY 4.0

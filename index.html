@@ -32,13 +32,19 @@ h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;
 .view.drag{outline:2px dashed var(--acc);outline-offset:-6px}
 video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;object-fit:contain;background:#0c0c0b;cursor:pointer}
 .view.dial video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.view:not(.dial) .kit{display:none}
 .kit{position:relative;font-size:14px;line-height:1.2}
-.kit canvas{display:block;width:100%;aspect-ratio:128/84}
+.kit canvas{display:block;width:100%;aspect-ratio:128/72}
 .kit canvas{cursor:pointer}
-.kit button{position:absolute;padding:0;white-space:nowrap;line-height:1.2}
-.kit button.now{text-decoration:underline;text-underline-offset:3px}
-#l-cym,#l-rev{top:0;padding-bottom:11px}#l-snare,#l-kick{bottom:-8px;padding-top:11px}#l-cym,#l-snare{left:0;padding-right:16px}#l-rev,#l-kick{right:0;padding-left:16px}
+/* the drums are the buttons; with the picture on screen they move to a row below it */
+.spots button{min-height:36px;padding:0 9px;background:var(--bg);border:var(--line);font-size:15px;white-space:nowrap;box-shadow:var(--soft)}
+.spots button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.view.dial .spots button{position:absolute;transform:translate(-50%,-50%)}
+.view.dial .spots button::after{content:"";position:absolute;inset:-8px}
+.view.dial #t-cymbals{left:76.6%;top:18%}.view.dial #t-snare{left:25.8%;top:62%}.view.dial #t-kick{left:50%;top:66%}
+.view:not(.dial) .kit{max-width:none;margin-top:8px}.view:not(.dial) .kit canvas{display:none}
+.view:not(.dial) .spots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.view:not(.dial) .spots button{min-height:44px}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.head[hidden]{display:none}
+.head h2{margin:0;font:inherit;font-size:20px}.head button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 12px}
 #nopic{margin:8px 0;font-size:14px;color:var(--mute)}
 
 .wave{position:relative;height:49px;margin-top:10px;border-block:var(--line)}
@@ -75,6 +81,10 @@ main{padding:16px 16px calc(var(--pb) + 134px);max-width:620px;margin:0 auto}
 .pad[aria-pressed]{background:none;color:var(--mute)}
 .pad[aria-pressed=true]{color:var(--ink)}
 .pad[aria-pressed=true] i{background:var(--ink)}
+a{color:inherit}
+.out{flex-wrap:wrap}
+.out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
+.out:has(#keep:not([hidden])) #vid,.out:has(#keep:not([hidden])) #mp3{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .note{margin:14px 0 0;color:var(--mute);max-width:60ch}
 .set{margin-top:18px;border-block:var(--line);padding:8px 0}
 label{display:flex;justify-content:space-between}
@@ -84,12 +94,6 @@ label{display:flex;justify-content:space-between}
 .fader input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;background:var(--ink)}
 .fader input::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:0;background:var(--ink)}
 .fader:has(input:focus-visible){outline:2px solid var(--acc)}
-a{color:inherit}
-.out{flex-wrap:wrap}
-.out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
-.out:has(#keep:not([hidden])) #vid,.out:has(#keep:not([hidden])) #mp3{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.two{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border:var(--line)}
-.two button+button{border-left:var(--line)}
 /* downloads: one bar, visible from every tab */
 .dock{position:fixed;inset:auto 0 0;z-index:2}
 .out{display:flex;align-items:center;background:var(--bg);border-top:var(--line)}
@@ -97,12 +101,12 @@ a{color:inherit}
 .out button+button{border-left:var(--line)}
 #vid:enabled{background:var(--acc);color:var(--bg)}
 .out #stop{flex:none;padding:0 18px;border-left:var(--line)}
-.note.first{margin-top:0}
+
 .prog{flex:1;height:14px;margin:0 14px}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(var(--acc),var(--acc));-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
 
-nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,auto);background:var(--bg);border-top:var(--line)}
-nav button{min-height:56px;padding:0 2px;font-size:14px}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:var(--line)}
+nav button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;font-size:16px}
 nav button+button{border-left:var(--line)}
 
 @media(min-width:860px){
@@ -112,7 +116,7 @@ nav button+button{border-left:var(--line)}
   .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
   .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
   h1{font-size:46px}header{min-height:80px}
-  video{max-height:54vh}.kit{max-width:calc(54vh*128/84);margin:0 auto}.wave{height:65px}
+  video{max-height:54vh}.kit{max-width:calc(54vh*128/72);margin:0 auto}.wave{height:65px}
   nav{grid-area:n;position:sticky;top:0;border:0;border-bottom:var(--line)}nav button{min-height:80px}
   .out{grid-area:o;position:sticky;top:81px;border:0;border-bottom:var(--line)}
   main{grid-area:m;margin:0;width:100%;padding:28px}
@@ -123,12 +127,12 @@ nav button+button{border-left:var(--line)}
 body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");text-shadow:0 0 1.5px rgb(0 0 0/.35),0 1px 2px rgb(0 0 0/.14)}
 /* what a slow screen leaves behind from the page before */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,rgb(0 0 0/.09) 4px,transparent 5px) 0 0/15px 15px;-webkit-mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%);mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%)}
-[aria-pressed=true],[aria-selected=true],#pp,.out button{text-shadow:none}
+[aria-pressed=true],#pp,.out button{text-shadow:none}
 .kit canvas{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.35))}
 video{filter:grayscale(1) contrast(1.12);box-shadow:var(--soft)}
 #open,#open.again{min-height:52px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--soft)}
 #open.again{min-height:44px;border-width:1px}
-.row,.two,.seg,.pads{background:var(--bg);box-shadow:var(--soft)}
+.row,.seg,.pads{background:var(--bg);box-shadow:var(--soft)}
 .row .seg{box-shadow:none}
 #pp{box-shadow:0 0 6px rgb(0 0 0/.25),0 4px 6px rgb(0 0 0/.3)}
 .pad[aria-pressed]{text-shadow:0 0 1.5px rgb(0 0 0/.3)}
@@ -143,9 +147,9 @@ video{filter:grayscale(1) contrast(1.12);box-shadow:var(--soft)}
 .out #stop{min-height:60px;border:1px solid var(--ink)}
 main{padding-bottom:calc(var(--pb) + 164px)}
 /* tabs: a thick mark instead of a filled block, so nothing competes with the downloads */
-nav button[aria-selected=true]{background:none;color:var(--ink);box-shadow:inset 0 5px 0 var(--ink)}
-nav button:not([aria-selected=true]){color:var(--mute)}
-@media(min-width:860px){main{padding-bottom:28px}.out{padding:14px 28px;gap:14px}nav button[aria-selected=true]{box-shadow:inset 0 -5px 0 var(--ink)}}
+nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 5px 0 var(--ink)}
+nav button:not([aria-pressed=true]){color:var(--mute)}
+@media(min-width:860px){main{padding-bottom:28px}.out{padding:14px 28px;gap:14px}nav button[aria-pressed=true]{box-shadow:inset 0 -5px 0 var(--ink)}}
 /* a new panel settles in steps, like a slow refresh */
 @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:ink .28s steps(4)}@keyframes ink{from{opacity:.15;filter:blur(1.5px)}to{opacity:1;filter:none}}}
 </style>
@@ -154,9 +158,10 @@ nav button:not([aria-selected=true]){color:var(--mute)}
 <div class="deck"><div class="stick">
   <header><h1>Kitlift</h1></header>
   <button id="open"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 11V4H5V3h2V1h2v2h2v1H9v7zM4 4h1v1H4zM11 4h1v1h-1zM1 10h2v3h10v-3h2v5H1z" fill="currentColor"/></svg><span>Upload your video or audio</span></button>
+  <input type="file" id="file" hidden>
   <div class="view dial" id="screen">
     <video id="video" playsinline loop></video>
-    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><button id="l-cym" data-go="cymbals"></button><button id="l-rev" data-go="reverb"></button><button id="l-snare" data-go="snare"></button><button id="l-kick" data-go="kick"></button></div>
+    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><div class="spots" role="group" aria-label="Drums"><button id="t-cymbals" data-go="cymbals">Cymbals</button><button id="t-snare" data-go="snare">Snare</button><button id="t-kick" data-go="kick">Kick</button></div></div>
   </div>
   <p id="nopic" hidden>This browser can’t show the picture, but it will be in the file you download.</p>
   <div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
@@ -164,7 +169,7 @@ nav button:not([aria-selected=true]){color:var(--mute)}
   <div class="row"><div class="seg" role="group" aria-label="Compare"><button id="orig" aria-pressed="false">Original</button><button id="filt" aria-pressed="true">Processed</button></div><button id="eye" hidden>Hide video</button></div>
 </div></div>
 <div class="dock">
-<nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-effects" aria-controls="effects">FX</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
+<nav aria-label="Effects" id="tabs"><button id="t-reverb" data-go="reverb">Reverb</button><button id="t-effects" data-go="effects"><svg width="24" height="24" viewBox="0 0 11 11" aria-hidden="true"><path d="M0 10h1v1H0zM1 9h1v1H1zM2 8h1v1H2zM3 7h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM8 1h1v5H8zM6 3h5v1H6zM3 0h1v3H3zM2 1h3v1H2zM9 7h1v3H9zM8 8h3v1H8z" fill="currentColor"/></svg>FX</button></nav>
 <div class="out" role="group" aria-label="Download">
   <button id="vid" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Video</span></button>
   <button id="mp3" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Audio</span></button>
@@ -173,51 +178,46 @@ nav button:not([aria-selected=true]){color:var(--mute)}
   <button id="keep" hidden></button>
 </div>
 </div>
-<main>
-  <section id="sound" role="tabpanel" aria-labelledby="t-sound">
+<main id="panel">
+  <p class="note" id="dlNote" hidden>Files can’t be downloaded here: open this page in a browser.</p>
+  <div class="head" id="head"><h2 id="part"></h2><button id="t-sound" data-go="sound"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Back to mix</button></div>
+  <section id="sound" aria-label="Mix">
     <div class="seg" id="presets" role="group" aria-label="Presets"></div>
     <div class="pads" id="pads"></div>
     <div class="set"><label for="amount"><span>Intensity</span><span id="amountV"></span></label>
     <div class="fader"><button data-for="amount" data-d="-1" aria-label="Intensity: less">−</button><input type="range" id="amount" min="50" max="150" step="5"><button data-for="amount" data-d="1" aria-label="Intensity: more">+</button></div></div>
   </section>
-  <section id="kick" role="tabpanel" aria-labelledby="t-kick" hidden>
+  <section id="kick" aria-label="Kick" hidden>
     <div class="seg" id="kicks" role="group" aria-label="Kick character"></div>
     <p class="note" id="kickText"></p>
     <div class="set"><label for="thump"><span>Amount</span><span id="thumpV"></span></label>
     <div class="fader"><button data-for="thump" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="thump" min="10" max="150" step="10"><button data-for="thump" data-d="1" aria-label="Amount: more">+</button></div></div>
   </section>
-  <section id="snare" role="tabpanel" aria-labelledby="t-snare" hidden>
+  <section id="snare" aria-label="Snare" hidden>
     <div class="seg" id="snares" role="group" aria-label="Snare character"></div>
     <p class="note" id="snareText"></p>
     <div class="set"><label for="snap"><span>Amount</span><span id="snapV"></span></label>
     <div class="fader"><button data-for="snap" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="snap" min="10" max="150" step="10"><button data-for="snap" data-d="1" aria-label="Amount: more">+</button></div></div>
   </section>
-  <section id="cymbals" role="tabpanel" aria-labelledby="t-cymbals" hidden>
+  <section id="cymbals" aria-label="Cymbals" hidden>
     <div class="seg" id="cyms" role="group" aria-label="Cymbal character"></div>
     <p class="note" id="cymText"></p>
     <div class="set"><label for="tame"><span>Amount</span><span id="tameV"></span></label>
     <div class="fader"><button data-for="tame" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="tame" min="10" max="120" step="10"><button data-for="tame" data-d="1" aria-label="Amount: more">+</button></div></div>
   </section>
-  <section id="effects" role="tabpanel" aria-labelledby="t-effects" hidden>
+  <section id="effects" aria-label="FX" hidden>
     <div class="seg nine" id="fxs" role="group" aria-label="Special effect"></div>
     <p class="note" id="fxText"></p>
     <div class="set"><label for="crazy"><span>Amount</span><span id="crazyV"></span></label>
     <div class="fader"><button data-for="crazy" data-d="-1" aria-label="Effect: less">−</button><input type="range" id="crazy" min="10" max="100" step="5"><button data-for="crazy" data-d="1" aria-label="Effect: more">+</button></div></div>
   </section>
-  <section id="reverb" role="tabpanel" aria-labelledby="t-reverb" hidden>
+  <section id="reverb" aria-label="Reverb" hidden>
     <div class="seg" id="revs" role="group" aria-label="Space"></div>
     <p class="note" id="revText"></p>
     <div class="set"><label for="wet"><span>Amount</span><span id="wetV"></span></label>
     <div class="fader"><button data-for="wet" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="wet" min="5" max="100" step="5"><button data-for="wet" data-d="1" aria-label="Amount: more">+</button></div></div>
   </section>
-  <section id="files" role="tabpanel" aria-labelledby="t-files" hidden>
-    <p class="note first" id="dlNote">In .mov and .mp4 videos only the sound changes, the picture stays identical. Other formats are recorded while they play: keep this page open.</p>
-    <div class="two"><button id="toDemo">Demo beat</button><button id="beep">Test sound</button></div>
-    <p class="note" id="heard" role="status" hidden></p>
-    <p class="note">Your file stays on your device: everything runs in the browser.</p>
-    <p class="note"><a href="credits.txt">Free software: licences and credits</a>. Code from FAAD2 is copyright (c) Nero AG, www.nero.com</p>
-    <input type="file" id="file" hidden>
-  </section>
+  <p class="note"><a href="credits.txt">Free software: licences and credits</a>. Code from FAAD2 is copyright (c) Nero AG, www.nero.com</p>
 </main>
 <script>
 {
@@ -672,22 +672,19 @@ function follow(){
 for(const t of['playing','pause','seeking','seeked','waiting','ended','ratechange'])video.addEventListener(t,sync);
 video.addEventListener('volumechange',()=>{volG.gain.value=video.muted?0:video.volume});
 ctx.addEventListener('statechange',sync);
+// headphones changed, a phone call, the app in the background: the audio output can stay stuck, so it is reopened
+let moved=0,clockAt=-1,revived=0;
+const revive=()=>{revived=performance.now();return ctx.suspend().catch(()=>{}).then(()=>ctx.resume()).then(sync).catch(()=>{})};
+function alive(now){
+  if(video.paused||busy||ctx.currentTime!==clockAt){clockAt=ctx.currentTime;moved=now}
+  else if(now-moved>900&&now-revived>3000)revive();
+}
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(!video.paused&&!busy)revive()});
 const ICON={play:'M10 6l19 11-19 11z',pause:'M9 7h6v20H9zM19 7h6v20h-6z'};
 const ppText=()=>{const p=video.paused;$('pp').innerHTML='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="'+ICON[p?'play':'pause']+'" fill="currentColor"/></svg>';$('pp').setAttribute('aria-label',p?'Play':'Pause')};
 ppText();for(const t of['play','pause','ended','emptied'])video.addEventListener(t,ppText);
 $('pp').onclick=()=>{wake();if(video.paused)video.play().catch(e=>{if(e.name!=='AbortError')say('The browser won’t start the video: '+e.message)});else video.pause()};
 video.onclick=()=>$('pp').click();
-$('beep').onclick=async()=>{
-  // suspending and resuming picks up the system's current audio output
-  const h=$('heard');h.hidden=false;h.textContent='Beeping…';
-  const timeout=new Promise(r=>setTimeout(r,2000));
-  await Promise.race([ctx.suspend().then(()=>ctx.resume()).catch(()=>{}),timeout]);
-  if(ctx.state!=='running'){h.textContent='The browser can’t open this device’s audio output. Check your headphones in the sound settings, then reload the page.';return}
-  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.1;o.frequency.value=660;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.02);g.gain.setValueAtTime(.4,t+.6);g.gain.linearRampToValueAtTime(0,t+.7);
-  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.8);
-  h.textContent='Did you hear a beep? If so, the output works. If not, the sound is lost outside this app: check that the tab isn’t muted and which audio output your device uses.';
-};
 function setOrig(v){orig=v;$('orig').setAttribute('aria-pressed',v);$('filt').setAttribute('aria-pressed',!v);refresh();wetG.gain.setTargetAtTime(v?0:1,ctx.currentTime,.01);dryG.gain.setTargetAtTime(v?plan.dry:0,ctx.currentTime,.01)}
 
 /* ---------- demo beat: synthetic drums with the flaws of a phone ---------- */
@@ -789,7 +786,7 @@ async function noPicture(){
   }catch(e){console.error(e);if(file===f)say('Can’t read the sound in this file. Try converting it to .mp4.')}
   refresh();
 }
-$('toDemo').onclick=()=>{if(demoFile){video.pause();load(demoFile)}};
+
 video.addEventListener('loadedmetadata',()=>{if(!video.videoWidth&&movie?.vt)noPicture();refresh()});
 video.addEventListener('error',()=>{if(!file)return;if(movieP&&!audioOnly)noPicture();else say('The browser can’t play this format. Try a .mov or .mp4 file.')});
 $('open').onclick=()=>$('file').click();
@@ -799,11 +796,15 @@ addEventListener('dragleave',()=>$('screen').classList.remove('drag'));
 addEventListener('drop',e=>{e.preventDefault();$('screen').classList.remove('drag');load(e.dataTransfer.files[0])});
 
 /* ---------- controls ---------- */
-const TABS=['sound','kick','snare','cymbals','reverb','effects','files'];
-const showTab=(t,focus)=>{state.tab=t;for(const x of TABS){const on=x===t,b=$('t-'+x);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$(x).hidden=!on;if(on&&focus)b.focus()}for(const b of document.querySelectorAll('[data-go]'))b.classList.toggle('now',b.dataset.go===t);drawn=''};
-for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{showTab(b.dataset.go);remember()};
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){showTab(b.id.slice(2));remember()}};
-$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d)showTab(TABS[(TABS.indexOf(state.tab)+d+TABS.length)%TABS.length],true)};
+const TABS={sound:'Mix',kick:'Kick',snare:'Snare',cymbals:'Cymbals',reverb:'Reverb',effects:'FX'};
+const showTab=t=>{
+  state.tab=t;$('head').hidden=t==='sound';$('part').textContent=TABS[t];drawn='';
+  for(const x in TABS)$(x).hidden=x!==t;
+  for(const b of document.querySelectorAll('[data-go]'))b.setAttribute('aria-pressed',b.dataset.go===t);
+};
+// choosing the open part again goes back to the mix
+const go=t=>{const b=$('t-'+t);showTab(t===state.tab?'sound':t);remember();if(state.tab!=='sound')$('panel').scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'});else if(t==='sound'&&document.activeElement===b)$('orig').focus({preventScroll:true})};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>go(b.dataset.go);
 $('eye').onclick=()=>{state.hide=!state.hide;refresh();remember()};
 // settings stay in this browser, for next time
 const remember=()=>{try{localStorage.setItem('kitlift',JSON.stringify(state))}catch{}};
@@ -853,10 +854,10 @@ function refresh(){
   const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
   $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
   const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
-  for(const id of['open','toDemo','orig','filt','pp','beep','seek'])$(id).disabled=busy;
+  for(const id of['open','orig','filt','pp','seek'])$(id).disabled=busy;
   for(const id of['amount','thump','snap','tame','wet','crazy']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
-  const tag=(id,name,v)=>{const {type}=state[id];$('l-'+id).textContent=name+' '+(orig||type==='off'?'—':v||PARTS[id].defs[type].name.toLowerCase())};
-  tag('cym','Cymbals');tag('snare','Snare');tag('kick','Kick',plan.kit?.hits[0].length&&state.kick.type!=='off'&&lowUp()>=1?'+'+Math.round(lowUp())+' dB':'');tag('rev','Reverb',Math.round(state.rev.amt*100)+'%');
+
+
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
 }
 function changed(){
@@ -999,13 +1000,13 @@ function drawWave(at){
   if(mark&&live){g2.fillStyle=pal.acc;const s=new Set(mark.map(t=>Math.floor(t/1000/live.duration*n)));for(const i of s)g2.fillRect(i*st,H-6-(rows-1)*4,st-1,3)}
 }
 
-/* The kit is drawn in greys on a 128×84 grid, then reduced to dots
+/* The kit is drawn in greys on a 128×72 grid, then reduced to dots
    with a Bayer threshold. A drum darkens when it plays; cymbals throw sparks. */
-const GW=128,GH=84,KICK=1,SNARE=2,TOM=3,HAT=4,CRASH=5,FRAME=6;
+const GW=128,GH=72,KICK=1,SNARE=2,TOM=3,HAT=4,CRASH=5,FRAME=6;
 const cells=(()=>{
   const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d',{willReadFrequently:true}),id=new Uint8Array(GW*GH),lum=new Float32Array(GW*GH);
   const ink=v=>`rgb(${Math.round(255*(1-v))} 0 0)`;
-  const piece=(n,draw)=>{x.clearRect(0,0,GW,GH);x.save();x.translate(0,11);draw();x.restore();const d=x.getImageData(0,0,GW,GH).data;for(let i=0;i<id.length;i++)if(d[i*4+3]>110){id[i]=n;lum[i]=1-d[i*4]/255}};
+  const piece=(n,draw)=>{x.clearRect(0,0,GW,GH);x.save();x.translate(0,6);draw();x.restore();const d=x.getImageData(0,0,GW,GH).data;for(let i=0;i<id.length;i++)if(d[i*4+3]>110){id[i]=n;lum[i]=1-d[i*4]/255}};
   const line=(...p)=>{x.strokeStyle=ink(.85);x.lineWidth=1;x.beginPath();for(let i=0;i<p.length;i+=2)x[i?'lineTo':'moveTo'](p[i]+.5,p[i+1]+.5);x.stroke()};
   const oval=(a,b,rx,ry,rot,fill,edge)=>{x.beginPath();x.ellipse(a,b,rx,ry,rot,0,7);x.fillStyle=fill;x.fill();if(edge){x.strokeStyle=ink(edge);x.lineWidth=1;x.stroke()}};
   const shell=(cx,y,w,h,ry)=>{const g=x.createLinearGradient(cx-w/2,0,cx+w/2,0);[[0,.95],[.28,.3],[.42,.45],[1,1]].forEach(([p,v])=>g.addColorStop(p,ink(v)));x.fillStyle=g;x.beginPath();x.moveTo(cx-w/2,y);x.lineTo(cx-w/2,y+h);x.ellipse(cx,y+h,w/2,ry,0,Math.PI,0,true);x.lineTo(cx+w/2,y);x.fill();
@@ -1030,22 +1031,19 @@ function strikes(dt){
   v[TOM]=Math.max(0,zone(100,220)-v[KICK]*.6); // the kick spills into the tom range
   const q=plan.kit,now=video.currentTime*1000;
   if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
-  for(let i=1;i<6;i++){const up=Math.max(0,v[i]-slow[i]);slow[i]+=(v[i]-slow[i])*(1-Math.exp(-dt/.18));const old=hit[i];hit[i]=Math.max(Math.min(1,up*3.2),hit[i]*Math.exp(-dt/.13));if(i>3&&hit[i]-old>.3&&!calm.matches)for(const [a,b,w] of i===4?[[14,32,12]]:[[31,17,17],[98,18,19]])for(let k=0;k<12;k++)sparks.push({x:a+(Math.random()*2-1)*w,y:b,u:(Math.random()-.5)*14,v:-8-Math.random()*22,t:.45})}
+  for(let i=1;i<6;i++){const up=Math.max(0,v[i]-slow[i]);slow[i]+=(v[i]-slow[i])*(1-Math.exp(-dt/.18));const old=hit[i];hit[i]=Math.max(Math.min(1,up*3.2),hit[i]*Math.exp(-dt/.13));if(i>3&&hit[i]-old>.3&&!calm.matches)for(const [a,b,w] of i===4?[[14,27,12]]:[[31,12,17],[98,13,19]])for(let k=0;k<12;k++)sparks.push({x:a+(Math.random()*2-1)*w,y:b,u:(Math.random()-.5)*14,v:-8-Math.random()*22,t:.45})}
   sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
 }
 function drawKit(){
   const key=hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
   const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
-  const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>11)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
+  const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
   kg.fillStyle=pal.off;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=pal.ink;dots(0,0); // offset shadow, as on LCD displays
-  // callouts: from the drum to its label
-  kg.strokeStyle=kg.fillStyle=pal.acc;kg.lineWidth=1;
-  for(const [x,y,...to] of[[22,17,10,17,10,9],[108,18,120,18,120,9],[33,46,4,46,4,77],[64,54,64,71,122,71,122,77]]){kg.beginPath();kg.moveTo(x*s,y*s);for(let i=0;i<to.length;i+=2)kg.lineTo(to[i]*s,to[i+1]*s);kg.strokeStyle=pal.bg;kg.lineWidth=5;kg.stroke();kg.strokeStyle=pal.acc;kg.lineWidth=1.2;kg.stroke();kg.fillStyle=pal.bg;kg.fillRect(x*s-4,y*s-4,8,8);kg.strokeRect(x*s-4,y*s-4,8,8)}
 }
 // tapping a drum opens its tab
-kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t){showTab(t);remember()}};
+kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};
 function frame(now=0){
-  requestAnimationFrame(frame);follow();colours(now);
+  requestAnimationFrame(frame);alive(performance.now());follow();colours(now);
   const dur=video.duration||0,at=dur?video.currentTime/dur:0;
   drawWave(at);
   const t=dur?clock(video.currentTime)+'/'+clock(dur):'0:00';if($('time').textContent!==t){$('time').textContent=t;$('seek').value=Math.round(at*1000);$('seek').setAttribute('aria-valuetext',t)}
@@ -1065,7 +1063,7 @@ function start(d){
   if(d?.on?.kick===false&&!d.kick)state.kick.type='off'; // settings saved by the previous version
   if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};else if(d?.on?.cym===false)state.cym.type='off';
   if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};else if(d?.on?.room)state.rev.type='room';
-  showTab(TABS.includes(d?.tab)?d.tab:'sound');
+  showTab(Object.hasOwn(TABS,d?.tab||'')?d.tab:'sound');
   chain.apply(state,plan);refresh();frame();
   // the demo is a file like any other
   makeDemo().then(b=>{demoFile=new File([wav(b)],'Demo beat.wav',{type:'audio/wav'});if(!file)load(demoFile)}).catch(e=>{console.error(e);if(!file)say('Open a video to start')});

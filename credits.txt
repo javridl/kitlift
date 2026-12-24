@@ -17,3 +17,5 @@ set of files served by this site: nothing is compiled or minified apart from the
   Licence: Dataset CC BY 4.0
 - Snare-removal network in lib/snare.js, trained on Swirly Drums <https://github.com/sfzinstruments/karoryfer.swirly-drums>, Big Rusty Drums <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> and Unruly Drums <https://github.com/sfzinstruments/karoryfer.unruly-drums> by Karoryfer Samples, with rhythms and hits from E-GMD
   Licence: samples CC0, E-GMD CC BY 4.0
+- Drum sounds in sounds/: Big Rusty Drums <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> by Karoryfer Samples; cowbell and tambourine from Virtuosity Drums <https://github.com/sfzinstruments/virtuosity_drums> by Versilian Studios
+  Licence: CC0

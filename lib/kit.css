@@ -1,0 +1,38 @@
+/* The playable drums: a kit seen from above, or sixteen pads */
+#drums{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:var(--pt) env(safe-area-inset-right,0px) var(--pb) env(safe-area-inset-left,0px);background:var(--bg);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#drums>header,#drums .tools,#drums .rec{display:flex;align-items:center;gap:10px 16px;margin:0 16px;padding:8px 0;filter:var(--cast)}
+#drums>header{border-bottom:var(--line)}
+#drums .rec{border-top:var(--line);padding:10px 0 0}
+#d-home,.goback{display:flex;align-items:center;gap:8px;padding:0 10px 0 0}
+#d-now{flex:1;margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drums .seg button{padding:0 14px}
+#d-stage{position:relative;overflow:hidden}
+#d-kit{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+/* one real button per drum, for the keyboard and screen readers; the pointer goes through to the drawing */
+#d-stage button{position:absolute;transform:translate(-50%,-50%);display:flex;gap:7px;align-items:center;min-height:0;padding:2px 6px;border:var(--line);background:var(--bg);font-size:13px;line-height:1.3;white-space:nowrap;pointer-events:none;box-shadow:1.6px 2.2px 0 rgb(0 0 0/.17)}
+#d-stage b{font-weight:400;background:var(--ink);color:var(--bg);padding:0 5px;margin:-2px -6px -2px 0;align-self:stretch;display:flex;align-items:center}
+#d-stage.bare:not(.sixteen) button:not(:focus-visible){opacity:0}
+#d-stage.sixteen button{justify-content:space-between;box-shadow:none;border-width:1px 0 0;transform:none;padding:3px 0 3px 6px;overflow:hidden}
+#d-stage.sixteen b{margin:-3px 0}
+#d-stage.sixteen span{overflow:hidden;text-overflow:ellipsis}
+#drums .rec>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 8px;border:var(--line);font-size:18px;line-height:1.1;white-space:nowrap}
+#drums .rec svg,#d-rec i{flex:none}
+#d-rec i{width:14px;height:14px;border-radius:50%;background:currentColor}
+#d-rec.on{background:var(--ink);color:var(--bg)}
+#d-rec.on i{border-radius:0}
+#d-save{background:var(--ink);color:var(--bg)}
+#d-hint{flex:2 1 0;margin:0;color:var(--mute)}
+#drums .tools>div,#drums .tools label{display:flex;align-items:center;gap:10px}
+#d-labels{border:var(--line)}
+#d-vol{appearance:none;-webkit-appearance:none;width:130px;height:44px;margin:0;border-radius:0;cursor:pointer;background:linear-gradient(90deg,var(--ink) var(--p,80%),var(--off) 0) center/100% 14px no-repeat;-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+#d-vol::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;background:var(--ink)}
+#d-vol::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:0;background:var(--ink)}
+#d-tip{margin:0 0 0 auto;color:var(--mute);font-size:14px;max-width:46ch}
+/* no room for everything: only the names on touch screens, only the keys elsewhere when the kit is small */
+@media(hover:none){#d-stage b{display:none}}
+@media(hover:hover){#d-stage.tiny:not(.sixteen) span{display:none}#d-stage.tiny:not(.sixteen) b{margin:-2px -6px}}
+@media(max-width:900px){#d-tip{display:none}}
+@media(max-width:600px){#drums .name{display:none}#drums .tools{justify-content:space-between;gap:8px}#drums .tools button{padding:0 11px}#d-vol{width:86px}#drums .rec{gap:8px}#drums .rec>button{font-size:15px;gap:7px;padding:0 6px;flex:1 1 auto}#d-home span{display:none}#d-home{padding:0 14px 0 4px}#d-hint{font-size:14px;line-height:1.25}}
+/* a phone on its side: one row at the bottom, all the rest to the drums */
+@media(max-height:480px){#drums{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;column-gap:12px}#drums>header{grid-column:1/-1;padding:2px 0}#d-stage{grid-area:2/1}#d-foot{grid-area:2/2;display:grid;align-content:center;padding-right:16px}#drums .rec{flex-direction:column;align-items:stretch;border:0;margin:0;gap:8px;padding:0;width:150px}#drums .rec>button{flex:none;min-height:46px;font-size:15px}#d-hint{display:none}#drums .tools{margin:8px 0 0;padding:0;flex-wrap:wrap}#drums .tools label,#d-labels{display:none!important}}
+@media(max-width:350px){#drums .rec svg{display:none}#d-stage.sixteen button{font-size:11px;padding-left:4px}}

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitlift</title>
-<meta name="description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser.">
-<meta property="og:title" content="Kitlift"><meta property="og:description" content="Make your phone drum recordings sound better: kick, snare, cymbals and reverb, right in your browser."><meta property="og:image" content="icons/icon-512.png">
+<meta name="description" content="Play drums in your browser, on a kit or a soundpad, and record them. Or upload a phone recording of real drums and make it sound better.">
+<meta property="og:title" content="Kitlift"><meta property="og:description" content="Play drums in your browser, on a kit or a soundpad, and record them. Or upload a phone recording of real drums and make it sound better."><meta property="og:image" content="icons/icon-512.png">
 <meta name="theme-color" content="#fdfdfc">
 <meta name="apple-mobile-web-app-title" content="Kitlift">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="lib/kit.css">
 <style>
 /* E-ink look: black ink on white paper, and one shadow for everything. Every mark
    (text, lines, boxes, icons, bars) casts a grey copy just below and to the right, like
@@ -29,6 +30,19 @@ header{display:flex;align-items:center;gap:4px;min-height:58px;border-bottom:var
 h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;margin:0;margin-inline-end:auto;white-space:nowrap}
 #open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border:2px solid var(--ink)}
 #open.again{min-height:44px;border-width:1px}
+/* home page: the drawing and two big buttons. Everything else belongs to the editor */
+body:not([data-view=edit]) :is(#open,.wave,.bar,.stick>.row,.spots,#nopic,.goback),body:not([data-view=edit]) :is(.dock,main),body[data-view=edit] .home,body[data-view=drums] .deck{display:none!important}
+body[data-view=home]{display:block}
+body[data-view=home] .deck{max-width:760px;margin:0 auto;padding-bottom:calc(var(--pb) + 24px);border:0}
+.home{display:grid;gap:14px;margin-top:20px;filter:var(--cast)}
+.home .big{display:flex;align-items:center;gap:18px;min-height:112px;padding:14px 20px;border:2px solid var(--ink);font-size:clamp(20px,6vw,26px);line-height:1.1;text-align:start}
+.home .big svg{flex:none}
+.home .big small{display:block;margin-top:8px;font-size:14px;line-height:1.3}
+#goDrums{background:var(--ink);color:var(--bg)}
+.home .big:active{transform:translateY(2px)}
+#goDemo{justify-self:center;text-decoration:underline;text-underline-offset:4px;color:var(--mute)}
+#homeNote{margin:0;text-align:center}
+#homeNote:empty{display:none}
 /* the video, or the dot-matrix drum kit */
 .view{position:relative}
 .view.drag{outline:2px dashed var(--ink);outline-offset:-6px}
@@ -121,14 +135,20 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
 @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:ink .28s steps(4)}@keyframes ink{from{opacity:.15;filter:blur(1.5px)}to{opacity:1;filter:none}}}
 </style>
 </head>
-<body>
+<body data-view="home">
 <div class="deck"><div class="stick">
-  <header><h1>Kitlift</h1></header>
+  <header><h1>Kitlift</h1><button class="goback" id="goHome"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Home</button></header>
   <button id="open"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 11V4H5V3h2V1h2v2h2v1H9v7zM4 4h1v1H4zM11 4h1v1h-1zM1 10h2v3h10v-3h2v5H1z" fill="currentColor"/></svg><span>Upload your video or audio</span></button>
   <input type="file" id="file" hidden>
   <div class="view dial" id="screen">
     <video id="video" playsinline loop></video>
     <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><div class="spots" role="group" aria-label="Drums"><button id="t-snare" data-go="snare">Snare</button><button id="t-kick" data-go="kick">Kick</button><button id="t-cymbals" data-go="cymbals">Cymbals</button></div></div>
+  </div>
+  <div class="home">
+    <button class="big" id="goDrums"><svg width="52" height="52" viewBox="0 0 13 13" aria-hidden="true"><path d="M1 5h11v1H1zM0 6h1v5H0zM12 6h1v5h-1zM1 7h11v1H1zM1 11h11v1H1zM3 8h1v3H3zM6 8h1v3H6zM9 8h1v3H9zM1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM11 0h1v1h-1zM10 1h1v1h-1zM9 2h1v1H9zM8 3h1v1H8z" fill="currentColor"/></svg><span>Play drums<small>A kit or a soundpad. Record what you play.</small></span></button>
+    <button class="big" id="goUp"><svg width="52" height="52" viewBox="0 0 13 13" aria-hidden="true"><path d="M6 0h1v9H6zM5 1h3v1H5zM4 2h1v1H4zM8 2h1v1H8zM3 3h1v1H3zM9 3h1v1H9zM0 8h1v4H0zM12 8h1v4h-1zM0 11h13v1H0z" fill="currentColor"/></svg><span>Upload audio/video<small>Make a phone recording sound better.</small></span></button>
+    <p id="homeNote" role="status"></p>
+    <button id="goDemo">Hear what it does on a demo beat</button>
   </div>
   <p id="nopic" hidden>This browser can’t show the picture, but it will be in the file you download.</p>
   <div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
@@ -185,6 +205,7 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
   </section>
   <p class="note"><a href="credits.txt">Free software: licences and credits</a>. Code from FAAD2 is copyright (c) Nero AG, www.nero.com</p>
 </main>
+<div id="drums" hidden></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -745,9 +766,10 @@ const say=t=>{$('status').textContent=t};
 const setSrc=b=>{tape.disconnect();if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;if(url)video.src=url;else{video.removeAttribute('src');video.load()}};
 function load(f){
   if(!f||busy)return;
-  if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name))return say('This file doesn’t look like video or audio.');
+  if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name)){const t='This file doesn’t look like video or audio.';$('homeNote').textContent=t;return say(t)}
+  $('homeNote').textContent='';
   state.hide=true; // every new file starts with the picture hidden: sound first
-  $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;
+  $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;if(f!==demoFile)page('edit');
   setLive(null);peaks=null;
   if(isMovie(f)){movieP=openMovie(f);movieP.then(m=>{if(file!==f)return;movie=m;if(video.readyState&&!video.videoWidth)noPicture();refresh()},e=>console.warn(e))}
   // some browsers refuse the "quicktime" label even when they can read the content
@@ -772,8 +794,30 @@ async function noPicture(){
 
 video.addEventListener('loadedmetadata',()=>{if(!video.videoWidth&&movie?.vt)noPicture();refresh()});
 video.addEventListener('error',()=>{if(!file)return;if(movieP&&!audioOnly)noPicture();else say('The browser can’t play this format. Try a .mov or .mp4 file.')});
-$('open').onclick=()=>$('file').click();
+$('open').onclick=$('goUp').onclick=()=>$('file').click();
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+
+/* ---------- pages: home, the editor and the drums ---------- */
+let view='home',drumKit=null;
+const VIEWS=['home','edit','drums'];
+function show(v){
+  if(!VIEWS.includes(v))v='home';if(busy&&v!=='edit')v='edit';
+  if(v===view)return;const was=view;view=v;document.body.dataset.view=v;$('drums').hidden=v!=='drums';still='';drawn='';scrollTo(0,0);
+  if(was==='drums')drumKit?.leave();if(v!=='edit')video.pause();
+  if(v==='edit'&&!file)demo();if(v==='drums')openDrums();
+}
+// the page is also in the address, so the Back button works
+const page=v=>{show(v);const h=view==='home'?'':'#'+view;if(location.hash!==h)try{history.pushState(null,'',h||location.pathname+location.search)}catch{location.hash=h}};
+const fromAddress=()=>show(location.hash.slice(1)||'home');addEventListener('popstate',fromAddress);addEventListener('hashchange',fromAddress);
+async function openDrums(){
+  wake();if(drumKit)return;
+  try{await script('lib/kit.js');drumKit??=DrumKit(ctx,$('drums'),{encode:encodeMp3,home:()=>page('home'),save:async f=>{let t='';await save(f.filename,f.data,m=>{t=m},true);return t}})}
+  catch(e){console.error(e);if(view==='drums'){page('home');$('homeNote').textContent='The drums didn’t load. Check the connection and try again.'}}
+}
+$('goDrums').onclick=()=>page('drums');$('goHome').onclick=()=>page('home');$('goDemo').onclick=()=>{if(file&&file!==demoFile&&demoFile)load(demoFile);else if(file&&file!==demoFile)file=null;page('edit')};
+// the demo is a file like any other
+let demoP=null;
+const demo=()=>{demoP??=makeDemo().then(b=>{demoFile=new File([wav(b)],'Demo beat.wav',{type:'audio/wav'})});demoP.then(()=>{if(!file)load(demoFile)}).catch(e=>{console.error(e);demoP=null;if(!file)say('Open a video to start')})};
 addEventListener('dragover',e=>{e.preventDefault();$('screen').classList.add('drag')});
 addEventListener('dragleave',()=>$('screen').classList.remove('drag'));
 addEventListener('drop',e=>{e.preventDefault();$('screen').classList.remove('drag');load(e.dataTransfer.files[0])});
@@ -838,7 +882,7 @@ function refresh(){
   const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
   $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
   const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
-  for(const id of['open','orig','filt','pp','seek'])$(id).disabled=busy;
+  for(const id of['open','goHome','orig','filt','pp','seek'])$(id).disabled=busy;
   for(const id of['amount','thump','snap','tame','wet','crazy']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
 }
@@ -858,9 +902,10 @@ for(const b of document.querySelectorAll('[data-for]'))b.onclick=()=>{const e=$(
 const progress=p=>{$('prog').firstElementChild.style.width=Math.min(100,p*100)+'%'};
 const pause=()=>new Promise(r=>setTimeout(r));
 const base=()=>file.name.replace(/\.[^.]+$/,'')+'-mix';
-async function save(filename,data){
-  try{await downloads.save({filename,data});say(($('keep').hidden?'Saved: ':'Ready: ')+filename)}
-  catch(e){say(e?.code==='declined'?'Save cancelled.':e?.code==='host_unavailable'?'This app can’t save files: open the page in a browser.':'The file couldn’t be saved. Try again.')}
+async function save(filename,data,tell=say,ready=false){ // ready: the file was made before the tap
+  if(!downloads)return tell('Files can’t be downloaded here: open this page in a browser.');
+  try{const done=await downloads.save({filename,data},ready);tell((done||($('keep').hidden?'Saved: ':'Ready: '))+filename)}
+  catch(e){tell(e?.code==='declined'?'Save cancelled.':e?.code==='host_unavailable'?'This app can’t save files: open the page in a browser.':'The file couldn’t be saved. Try again.')}
 }
 async function job(fn){
   if(busy)return;busy=true;progress(0);refresh();
@@ -876,18 +921,21 @@ async function render(){
   const top=.84; // peak at -1.5 dB: lossy encoding adds a few tenths
   return{ch,sr,g:Math.min(1,top/peak)};
 }
-$('mp3').onclick=()=>job(async()=>{
-  video.pause();say('Processing the audio…');
+async function encodeMp3(ch,sr,g=1,each){
   await script('lame.min.js');
-  const mix=await render(),{sr,g}=mix,ch=mix.ch.map(d=>d.subarray(Math.min(MP3_DELAY,d.length-1)));
   const enc=new lamejs.Mp3Encoder(2,sr,192),parts=[],N=1152*40,n=ch[0].length;
   for(let i=0;i<n;i+=N){
     const [l,r]=ch.map(d=>Int16Array.from(d.subarray(i,i+N),v=>v*g*32767));
     const o=enc.encodeBuffer(l,r);if(o.length)parts.push(new Uint8Array(o));
-    progress(i/n);await pause();
+    each?.(i/n);await pause();
   }
   const o=enc.flush();if(o.length)parts.push(new Uint8Array(o));
-  progress(1);await save(base()+'.mp3',new Blob(parts,{type:'audio/mpeg'}));
+  return new Blob(parts,{type:'audio/mpeg'});
+}
+$('mp3').onclick=()=>job(async()=>{
+  video.pause();say('Processing the audio…');
+  const {ch,sr,g}=await render(),blob=await encodeMp3(ch.map(d=>d.subarray(Math.min(MP3_DELAY,d.length-1))),sr,g,progress);
+  progress(1);await save(base()+'.mp3',blob);
 });
 // copies the picture as it is and replaces only the audio track
 async function remux(m){
@@ -1012,20 +1060,20 @@ function strikes(dt){
   sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
 }
 function drawKit(){
-  const key=hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
+  const key=view+hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
   const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
   const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
   kg.fillStyle=GREY;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=INK;dots(0,0); // offset shadow, as on LCD displays
   // straight lines from each drum to its button
-  for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w,o] of[[PAPER,5,0],[GREY,1.4,1],[INK,1.4,0]]){
+  if(view==='edit')for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w,o] of[[PAPER,5,0],[GREY,1.4,1],[INK,1.4,0]]){
     kg.strokeStyle=ink;kg.lineWidth=w;kg.beginPath();for(let i=0;i<l.length;i+=2)kg[i?'lineTo':'moveTo'](l[i]*s+o*1.6,l[i+1]*s+o*2.2);kg.stroke();
     if(ink===INK){kg.fillStyle=PAPER;kg.fillRect(l[0]*s-4,l[1]*s-4,8,8);kg.strokeRect(l[0]*s-4,l[1]*s-4,8,8)}
   }
 }
-// tapping a drum opens its tab
-kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};
+// tapping a drum opens its tab, or the drums from the home page
+kc.onclick=e=>{if(view==='home')return page('drums');const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};
 function frame(now=0){
-  requestAnimationFrame(frame);alive(performance.now());follow();
+  requestAnimationFrame(frame);if(view==='drums')return;alive(performance.now());follow();
   const dur=video.duration||0,at=dur?video.currentTime/dur:0;
   drawWave(at);
   const t=dur?clock(video.currentTime)+'/'+clock(dur):'0:00';if($('time').textContent!==t){$('time').textContent=t;$('seek').value=Math.round(at*1000);$('seek').setAttribute('aria-valuetext',t)}
@@ -1046,16 +1094,16 @@ function start(d){
   if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};
   showTab(Object.hasOwn(TABS,d?.tab||'')?d.tab:'sound');
   chain.apply(state,plan);refresh();frame();
-  // the demo is a file like any other
-  makeDemo().then(b=>{demoFile=new File([wav(b)],'Demo beat.wav',{type:'audio/wav'});if(!file)load(demoFile)}).catch(e=>{console.error(e);if(!file)say('Open a video to start')});
+  fromAddress();
 }
 let saved=null;try{saved=JSON.parse(localStorage.getItem('kitlift'))}catch{}
 start(saved);
 // on a phone the file goes through the Share menu (Save Video, Files…), which needs a tap; elsewhere it downloads at once
 const byLink=(name,b)=>{const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
-downloads={async save({filename,data}){
+downloads={async save({filename,data},ready){
   const f=new File([data],filename,{type:data.type}),k=$('keep');k.hidden=true;
   if(!matchMedia('(pointer:coarse)').matches||!navigator.canShare?.({files:[f]}))return byLink(filename,data);
+  if(ready)return navigator.share({files:[f]}).then(()=>'Saved: ',e=>{if(e.name==='AbortError')return'Not saved: ';byLink(filename,data)});
   k.textContent='Save '+filename;k.hidden=false;
   k.onclick=()=>navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')byLink(filename,data)});
 }};refresh();

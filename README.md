@@ -7,6 +7,7 @@ On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
 - Finds every kick and snare hit and reinforces only those moments
 - Cleans clang and wash from cheap cymbals
 - Seven switchable filters, four reverb settings, level-matched before and after
+- Adds special effects for fun: old radio, distortion, 8-bit, vinyl, underwater, robot, dub echo, jet
 - Replaces the sound in .mov and .mp4 videos without touching the picture
 - Everything runs in the browser: files are never uploaded
 

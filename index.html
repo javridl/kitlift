@@ -64,6 +64,8 @@ video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;
 .row .seg{flex:1;border:0}
 .seg button{padding:0 6px}
 .seg button+button{border-left:var(--line)}
+.nine{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+.nine button:nth-child(3n+1){border-left:0}.nine button:nth-child(n+4){border-top:var(--line)}
 main{padding:16px 16px calc(var(--pb) + 134px);max-width:620px;margin:0 auto}
 .pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-inline-start:var(--line)}
 .pad{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:0 10px;min-height:54px;padding:6px 10px;text-align:start;line-height:1.2;border:solid var(--ink);border-width:0 1px 1px 0}
@@ -162,7 +164,7 @@ nav button:not([aria-selected=true]){color:var(--mute)}
   <div class="row"><div class="seg" role="group" aria-label="Compare"><button id="orig" aria-pressed="false">Original</button><button id="filt" aria-pressed="true">Processed</button></div><button id="eye" hidden>Hide video</button></div>
 </div></div>
 <div class="dock">
-<nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
+<nav role="tablist" aria-label="Controls" id="tabs"><button role="tab" id="t-sound" aria-controls="sound">Mix</button><button role="tab" id="t-kick" aria-controls="kick">Kick</button><button role="tab" id="t-snare" aria-controls="snare">Snare</button><button role="tab" id="t-cymbals" aria-controls="cymbals">Cymbals</button><button role="tab" id="t-reverb" aria-controls="reverb">Reverb</button><button role="tab" id="t-effects" aria-controls="effects">FX</button><button role="tab" id="t-files" aria-controls="files">File</button></nav>
 <div class="out" role="group" aria-label="Download">
   <button id="vid" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Video</span></button>
   <button id="mp3" disabled><svg width="22" height="22" viewBox="0 0 11 11" aria-hidden="true"><path d="M5 0h1v5h1v1H6v1H5V6H4V5h1zM3 4h1v1H3zM7 4h1v1H7zM0 7h1v3h9V7h1v4H0z" fill="currentColor"/></svg><span><small>Download</small>Audio</span></button>
@@ -195,6 +197,12 @@ nav button:not([aria-selected=true]){color:var(--mute)}
     <p class="note" id="cymText"></p>
     <div class="set"><label for="tame"><span>Amount</span><span id="tameV"></span></label>
     <div class="fader"><button data-for="tame" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="tame" min="10" max="120" step="10"><button data-for="tame" data-d="1" aria-label="Amount: more">+</button></div></div>
+  </section>
+  <section id="effects" role="tabpanel" aria-labelledby="t-effects" hidden>
+    <div class="seg nine" id="fxs" role="group" aria-label="Special effect"></div>
+    <p class="note" id="fxText"></p>
+    <div class="set"><label for="crazy"><span>Amount</span><span id="crazyV"></span></label>
+    <div class="fader"><button data-for="crazy" data-d="-1" aria-label="Effect: less">−</button><input type="range" id="crazy" min="10" max="100" step="5"><button data-for="crazy" data-d="1" aria-label="Effect: more">+</button></div></div>
   </section>
   <section id="reverb" role="tabpanel" aria-labelledby="t-reverb" hidden>
     <div class="seg" id="revs" role="group" aria-label="Space"></div>
@@ -240,6 +248,18 @@ const REVERBS={
   plate:{name:'Plate',text:'Dense and bright, the studio classic for snare.',dur:1.3,pre:14,hi:.8,low:240,early:0},
   hall:{name:'Hall',text:'Long and wide, like a concert. Best on slow beats.',dur:2.4,pre:28,hi:.45,low:200,early:8}
 };
+// special effects, after everything else; out: level that keeps them about as loud as the normal sound
+const FX={
+  off:{name:'None',text:'No special effect.'},
+  radio:{name:'Radio',text:'An old transistor radio, slightly off station.',out:.24},
+  blown:{name:'Distorted',text:'Everything in the red, speakers about to die.',out:.12},
+  bits:{name:'8-bit',text:'Drums from a 1980s video game.',out:.6},
+  vinyl:{name:'Vinyl',text:'A dusty, slightly warped record.',out:1},
+  water:{name:'Underwater',text:'The band plays on, you are in the pool.',out:.76},
+  robot:{name:'Robot',text:'A drummer made of sheet metal.',out:1},
+  echo:{name:'Dub echo',text:'Hits that bounce away, in time with your beat.',out:1,keep:true},
+  jet:{name:'Jet',text:'A plane takes off through the cymbals.',out:1}
+};
 // fix: how much repair to apply; f and g: final colour of the highs
 const CYMS={
   off:{name:'Original',text:'Cymbals left as they are.'},
@@ -263,7 +283,7 @@ const SNARES={
 };
 // typical kick and snare levels in studio recordings, in dB relative to all the hits together
 const STUDIO={low:.5,mud:-14.5,click:-16,body:-2,box:-3,crack:-10};
-const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},hide:true,tab:'sound'};
+const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},fx:{type:'off',amt:1},hide:true,tab:'sound'};
 let orig=false,busy=false,file=null,demoFile=null,downloads=null,cancel=null;
 
 /* ---------- audio chain, the same for playback and export ---------- */
@@ -290,6 +310,52 @@ function impulse(sr,type){
     return b;
   })();
 }
+// time between beats, in seconds, from the kick and snare hits
+function beatOf(kit){
+  const h=kit?[...kit.hits[0],...kit.hits[1]].sort((a,b)=>a-b).slice(0,300):[];if(h.length<8)return .5;
+  let best=500,top=-1;
+  for(let L=400;L<800;L+=5){let s=0;for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length&&h[j]-h[i]<L*2+30;j++)for(const m of[1,2]){const d=Math.abs(h[j]-h[i]-L*m);if(d<20)s+=1-d/20}if(s>top){top=s;best=L}}
+  return best/1000;
+}
+const noises={};
+// hiss with clicks: k is how many clicks per second
+function dust(sr,k){return noises[k+'-'+sr]??=(()=>{
+  const n=Math.round(sr*4.7),b=new AudioBuffer({numberOfChannels:1,length:n,sampleRate:sr}),d=b.getChannelData(0);let s=77,lp=0;const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+  for(let i=0;i<n;i++){lp+=.35*(rnd()*2-1-lp);d[i]=lp*.12}
+  for(let j=0;j<k*4.7;j++){const o=rnd()*(n-300)|0,a=.15+.85*rnd()**3,l=10+rnd()*60;for(let i=0;i<300;i++)d[o+i]+=a*(rnd()*2-1)*Math.exp(-i/l)}
+  return b})()}
+/* Builds one special effect. Returns its input, output, the sources to stop, and an update for the tempo. */
+function buildFx(c,type){
+  const g=v=>{const n=c.createGain();n.gain.value=v;return n},f=(t,fr,q=.7,db=0)=>{const n=c.createBiquadFilter();n.type=t;n.frequency.value=fr;n.Q.value=q;n.gain.value=db;return n};
+  const run=[],inp=g(1),out=g(1),line=(...a)=>a.reduce((x,y)=>x.connect(y));
+  const osc=(fr,w)=>{const o=c.createOscillator();if(w)o.setPeriodicWave(w);o.frequency.value=fr;o.start();run.push(o);return o};
+  const shape=(fn,drive)=>{const w=c.createWaveShaper(),n=4097,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=fn(i/(n-1)*2-1);w.curve=a;const i=g(drive);i.connect(w);return{i,o:w}};
+  const delay=(t,max=.1)=>{const d=c.createDelay(max);d.delayTime.value=t;return d},wob=(p,fr,amt)=>osc(fr).connect(g(amt)).connect(p);
+  // the noise follows the music, so it stops when the music stops
+  const noise=(k,vol,...to)=>{const s=c.createBufferSource(),v=g(0);s.buffer=dust(c.sampleRate,k);s.loop=true;s.start();run.push(s);const e=shape(x=>Math.min(1,Math.abs(x)*14),1);inp.connect(e.i);line(e.o,f('lowpass',2.6,-3),g(vol),v.gain);line(s,v,...to)};
+  let update=()=>{};
+  if(type==='radio'){
+    const t=shape(x=>Math.tanh(x*3.2+.25)-Math.tanh(.25),2.2);line(inp,f('highpass',420,.8),f('highpass',420,.8),f('peaking',1500,1.2,7),t.i);line(t.o,f('lowpass',2700,.9),f('lowpass',2700,.8),out);noise(9,4.5,f('bandpass',1800,.6),out);
+  }else if(type==='blown'){
+    const a=shape(x=>Math.tanh(x*9),1.6),b=shape(x=>Math.max(-.62,Math.min(.8,x*1.8))+.08*Math.sin(x*22),1);line(inp,f('highpass',45),f('peaking',900,.7,5),a.i);line(a.o,b.i);line(b.o,f('highpass',35),f('lowpass',6500,.7),f('peaking',2400,.9,3),out);
+  }else if(type==='bits'){
+    // few levels, then a pulse at 5.5 kHz: the mirror images it creates are those of a low sample rate
+    const q=shape(x=>Math.sign(x)*(Math.round(Math.sqrt(Math.abs(x))*6)/6)**2,1.7),m=g(.5),n=5,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++)re[k]=1/k**.5;
+    line(inp,f('highpass',70),f('lowpass',2600),q.i);line(q.o,m,f('lowpass',9000),out);line(osc(5500,c.createPeriodicWave(re,im,{disableNormalization:true})),g(.38),m.gain);
+  }else if(type==='vinyl'){
+    const d=delay(.012),t=shape(x=>Math.tanh(x*2)/2,1);wob(d.delayTime,.55,.0022);wob(d.delayTime,6.3,.00012);line(inp,d,f('highpass',110),f('peaking',420,.8,3),t.i);line(t.o,f('lowpass',4800,.6),f('highshelf',3000,.7,-5),out);noise(14,.42,f('highpass',300),f('lowpass',6500),out);
+  }else if(type==='water'){
+    const l=f('lowpass',520,5),d=delay(.022),w=g(.7);wob(l.frequency,.27,230);wob(l.frequency,1.7,60);wob(d.delayTime,.8,.006);line(inp,l,f('lowpass',900),out);line(l,d,w,out);
+  }else if(type==='robot'){
+    const m=g(0),d=delay(.0072),fb=g(.8),mix=g(1);osc(165).connect(m.gain);line(inp,m,mix);line(inp,g(.16),mix);line(mix,d,f('lowpass',5200),fb,d);line(d,out);line(mix,g(.35),out);
+  }else if(type==='echo'){
+    const d=delay(.375,1.2),fb=g(.58),h=f('highpass',260),l=f('lowpass',2600),t=shape(x=>Math.tanh(x*2)/2,1);line(inp,d,h,l,t.i);line(t.o,fb,d);line(t.o,out);
+    update=kit=>{const v=beatOf(kit)*.75;if(Math.abs(v-d.delayTime.value)>.004)d.delayTime.value=v};
+  }else if(type==='jet'){
+    let x=inp;for(const[ph,v]of[[.17,.0032],[.17,.0026]]){const d=delay(.0038),s=g(.7);wob(d.delayTime,ph,v);x.connect(d);x.connect(s);d.connect(g(.7)).connect(s);x=s}line(x,f('highshelf',3500,.7,4),out);
+  }
+  return{inp,out,update,stop(){run.forEach(o=>{try{o.stop()}catch{}});inp.disconnect();out.disconnect()}};
+}
 function buildChain(c){
   const gain=v=>{const n=c.createGain();n.gain.value=v;return n};
   const eq=(type,f,q=.7)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
@@ -301,7 +367,7 @@ function buildChain(c){
   const gl=gain(1),gh=gain(1),dl=gain(0),dh=gain(0),split=c.createChannelSplitter(2),sum=gain(1);
   ctl.connect(split);split.connect(dl,0);split.connect(dh,1);dl.connect(gl.gain);dh.connect(gh.gain);
   const comp=dyn(.03,.25,12),trim=gain(1),wIn=gain(.25),shaper=c.createWaveShaper(),wOut=gain(4);
-  const rCut=eq('highpass',200),conv=new ConvolverNode(c,{disableNormalization:true}),rWet=gain(0),rOut=gain(1),pre=gain(1),lim=dyn(.001,.12,0),post=gain(1);
+  const rCut=eq('highpass',200),conv=new ConvolverNode(c,{disableNormalization:true}),rWet=gain(0),rOut=gain(1),fxDry=gain(1),pre=gain(1),lim=dyn(.001,.12,0),post=gain(1);
   fix.connect(stage);room.connect(stage); // cymbal and room corrections, added to the original
   // kick and snare: layers under the hits, and equalisers that open only while the drum sounds
   const lay=gain(1),parts=c.createChannelSplitter(4),sub=gain(0),tone=gain(0);
@@ -311,11 +377,11 @@ function buildChain(c){
   input.connect(stage).connect(hp).connect(box).connect(kick).connect(low).connect(mid).connect(att).connect(cym);
   cym.connect(l1).connect(l2).connect(gl).connect(sum);cym.connect(h1).connect(h2).connect(gh).connect(sum);
   sum.connect(comp).connect(trim).connect(wIn).connect(shaper).connect(wOut).connect(rOut);
-  // last effect in the chain: only the limiter follows, to avoid distortion
+  // reverb, then the special effect: only the limiter follows, to avoid distortion
   wOut.connect(rCut).connect(conv).connect(rWet).connect(rOut);
-  rOut.connect(pre).connect(lim).connect(post).connect(output);
-  let warm=0,rev='off',revT=0;
-  function apply({on,k,rev:R,cym:Y,kick:KS,snare:SS},p,now){
+  rOut.connect(fxDry).connect(pre).connect(lim).connect(post).connect(output);
+  let warm=0,rev='off',revT=0,fx=null;
+  function apply({on,k,fx:X,rev:R,cym:Y,kick:KS,snare:SS},p,now){
     const set=(a,v)=>{if(now)a.value=v;else a.setTargetAtTime(v,c.currentTime,.03)};
     set(stage.gain,p.stage);
     set(hp.frequency,on.clean?35:5);
@@ -339,6 +405,11 @@ function buildChain(c){
     if(now){if(R.type!=='off')swap();set(rWet.gain,wet)}
     else if(R.type===rev||R.type==='off')set(rWet.gain,wet);
     else{rWet.gain.setTargetAtTime(0,c.currentTime,.01);revT=setTimeout(()=>{swap();rWet.gain.setTargetAtTime(wet,c.currentTime,.02)},rev==='off'?0:60)} // fade out before switching space
+    if((fx?.type||'off')!==X.type){ // the old effect fades out while the new one fades in
+      if(fx){const o=fx;o.wet.gain.setTargetAtTime(0,c.currentTime,.02);setTimeout(()=>{o.stop();o.wet.disconnect()},200);fx=null}
+      if(X.type!=='off'){fx={type:X.type,wet:gain(0),...buildFx(c,X.type)};rOut.connect(fx.inp);fx.out.connect(fx.wet).connect(pre)}
+    }
+    set(fxDry.gain,fx&&!FX[X.type].keep?1-X.amt:1);if(fx){set(fx.wet.gain,X.amt*FX[X.type].out);fx.update(p.kit)}
     set(pre.gain,p.pre);set(lim.threshold,on.loud?-3:0);set(lim.ratio,on.loud?20:1);set(post.gain,on.loud?unMake(-3,20):1);
     const w=on.warm?.6+.6*k:0;if(w!==warm){shaper.curve=w?curve(w):null;warm=w}
   }
@@ -728,7 +799,7 @@ addEventListener('dragleave',()=>$('screen').classList.remove('drag'));
 addEventListener('drop',e=>{e.preventDefault();$('screen').classList.remove('drag');load(e.dataTransfer.files[0])});
 
 /* ---------- controls ---------- */
-const TABS=['sound','kick','snare','cymbals','reverb','files'];
+const TABS=['sound','kick','snare','cymbals','reverb','effects','files'];
 const showTab=(t,focus)=>{state.tab=t;for(const x of TABS){const on=x===t,b=$('t-'+x);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$(x).hidden=!on;if(on&&focus)b.focus()}for(const b of document.querySelectorAll('[data-go]'))b.classList.toggle('now',b.dataset.go===t);drawn=''};
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{showTab(b.dataset.go);remember()};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){showTab(b.id.slice(2));remember()}};
@@ -761,7 +832,8 @@ const PARTS={
   kick:{defs:KICKS,seg:'kicks',p:'k-',text:'kickText',amt:'thump',note:kickNote},
   snare:{defs:SNARES,seg:'snares',p:'s-',text:'snareText',amt:'snap',note:snareNote},
   cym:{defs:CYMS,seg:'cyms',p:'c-',text:'cymText',amt:'tame',note:cymNote},
-  rev:{defs:REVERBS,seg:'revs',p:'r-',text:'revText',amt:'wet',note:()=>''}
+  rev:{defs:REVERBS,seg:'revs',p:'r-',text:'revText',amt:'wet',note:()=>''},
+  fx:{defs:FX,seg:'fxs',p:'x-',text:'fxText',amt:'crazy',note:()=>''}
 };
 for(const [id,P] of Object.entries(PARTS)){
   $(P.seg).innerHTML=Object.entries(P.defs).map(([t,v])=>`<button id="${P.p+t}" data-t="${t}">${v.name}</button>`).join('');
@@ -775,14 +847,14 @@ function refresh(){
     $(P.text).textContent=P.defs[type].text+(type==='off'?'':P.note());e.disabled=type==='off';e.value=v;$(P.amt+'V').textContent=v+'%';
   }
   for(const [id] of STAGES){const b=$('p-'+id);b.setAttribute('aria-pressed',state.on[id]);b.lastElementChild.textContent=DESC[id](plan,state.k)}
-  for(const b of $('presets').children){const P=PRESETS[b.dataset.p],off=!P.on.length;b.setAttribute('aria-pressed',STAGES.every(([id])=>state.on[id]===P.on.includes(id))&&state.kick.type===P.kick&&state.snare.type===P.snare&&(state.cym.type==='off')===off&&(!off||state.rev.type==='off'))}
+  for(const b of $('presets').children){const P=PRESETS[b.dataset.p],off=!P.on.length;b.setAttribute('aria-pressed',STAGES.every(([id])=>state.on[id]===P.on.includes(id))&&state.kick.type===P.kick&&state.snare.type===P.snare&&(state.cym.type==='off')===off&&(!off||state.rev.type==='off'&&state.fx.type==='off'))}
   $('amount').value=Math.round(state.k*100);$('amountV').textContent=Math.round(state.k*100)+'%';
   $('mp3').disabled=busy||!downloads||!live;
   const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
   $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
   const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
   for(const id of['open','toDemo','orig','filt','pp','beep','seek'])$(id).disabled=busy;
-  for(const id of['amount','thump','snap','tame','wet']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
+  for(const id of['amount','thump','snap','tame','wet','crazy']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
   const tag=(id,name,v)=>{const {type}=state[id];$('l-'+id).textContent=name+' '+(orig||type==='off'?'—':v||PARTS[id].defs[type].name.toLowerCase())};
   tag('cym','Cymbals');tag('snare','Snare');tag('kick','Kick',plan.kit?.hits[0].length&&state.kick.type!=='off'&&lowUp()>=1?'+'+Math.round(lowUp())+' dB':'');tag('rev','Reverb',Math.round(state.rev.amt*100)+'%');
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
@@ -792,7 +864,7 @@ function changed(){
   const b=live;if(b&&fixes.get(b)?.tight!==state.on.punch)repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e)); // "Tight hits" changes what the other filters hear
 }
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b)return;wake();state.on[b.dataset.id]=!state.on[b.dataset.id];changed()};
-$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type=state.fx.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
 $('amount').oninput=e=>{state.k=e.target.value/100;changed()};
 $('orig').onclick=()=>{wake();setOrig(true)};
 $('filt').onclick=()=>{wake();setOrig(false)};

@@ -90,6 +90,9 @@ main{padding:16px 16px calc(var(--pb) + 164px);max-width:620px;margin:0 auto}
 .pad[aria-pressed]{background:none;color:var(--mute)}
 .pad[aria-pressed=true]{color:var(--ink)}
 .pad[aria-pressed=true] i{background:var(--ink)}
+.set.sim{margin-top:0;border-top:0}
+.sim .pad{width:100%;padding:4px 0;margin-bottom:4px;border:0}
+.sim:has([aria-pressed=false])>:not(.pad){display:none}
 a{color:inherit}
 .out{flex-wrap:wrap}
 .out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--ink);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
@@ -178,12 +181,18 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
     <p class="note" id="kickText"></p>
     <div class="set"><label for="thump"><span>Amount</span><span id="thumpV"></span></label>
     <div class="fader"><button data-for="thump" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="thump" min="10" max="150" step="10"><button data-for="thump" data-d="1" aria-label="Amount: more">+</button></div></div>
+    <div class="set sim"><button class="pad" id="simK" aria-pressed="false"><i></i><span>Simulate kick</span><small id="simKT"></small></button>
+    <label for="simKA"><span>Level</span><span id="simKV"></span></label>
+    <div class="fader"><button data-for="simKA" data-d="-1" aria-label="Simulated kick: quieter">−</button><input type="range" id="simKA" min="10" max="200" step="10"><button data-for="simKA" data-d="1" aria-label="Simulated kick: louder">+</button></div></div>
   </section>
   <section id="snare" aria-label="Snare" hidden>
     <div class="seg" id="snares" role="group" aria-label="Snare character"></div>
     <p class="note" id="snareText"></p>
     <div class="set"><label for="snap"><span>Amount</span><span id="snapV"></span></label>
     <div class="fader"><button data-for="snap" data-d="-1" aria-label="Amount: less">−</button><input type="range" id="snap" min="10" max="150" step="10"><button data-for="snap" data-d="1" aria-label="Amount: more">+</button></div></div>
+    <div class="set sim"><button class="pad" id="simS" aria-pressed="false"><i></i><span>Simulate snare</span><small id="simST"></small></button>
+    <label for="simSA"><span>Level</span><span id="simSV"></span></label>
+    <div class="fader"><button data-for="simSA" data-d="-1" aria-label="Simulated snare: quieter">−</button><input type="range" id="simSA" min="10" max="200" step="10"><button data-for="simSA" data-d="1" aria-label="Simulated snare: louder">+</button></div></div>
   </section>
   <section id="cymbals" aria-label="Cymbals" hidden>
     <div class="seg" id="cyms" role="group" aria-label="Cymbal character"></div>
@@ -271,7 +280,7 @@ const SNARES={
 };
 // typical kick and snare levels in studio recordings, in dB relative to all the hits together
 const STUDIO={low:.5,mud:-14.5,click:-16,body:-2,box:-3,crack:-10};
-const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},fx:{type:'off',amt:1},hide:true,tab:'sound'};
+const state={on:pick(PRESETS.Standard.on),k:1,kick:{type:'punch',amt:1},snare:{type:'fat',amt:1},cym:{type:'soft',amt:1},rev:{type:'off',amt:.3},simK:{on:false,amt:1},simS:{on:false,amt:1},fx:{type:'off',amt:1},hide:true,tab:'sound'};
 let orig=false,busy=false,file=null,demoFile=null,downloads=null,cancel=null;
 
 /* ---------- audio chain, the same for playback and export ---------- */
@@ -348,7 +357,7 @@ function buildChain(c){
   const gain=v=>{const n=c.createGain();n.gain.value=v;return n};
   const eq=(type,f,q=.7)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
   const dyn=(at,re,kn)=>{const n=c.createDynamicsCompressor();n.threshold.value=0;n.ratio.value=1;n.attack.value=at;n.release.value=re;n.knee.value=kn;return n};
-  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),room=gain(0),mute=gain(0),stage=gain(1);
+  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),room=gain(0),mute=gain(0),stage=gain(1),sim=gain(1);
   const hp=eq('highpass',5),box=eq('peaking',400,1.1),kick=eq('peaking',70,.9),att=eq('peaking',3500,.8),low=eq('peaking',72,.8),mid=eq('peaking',2000,.8),cym=eq('highshelf',7000);
   // two bands split at 2 kHz: each follows its own gain curve, computed in advance
   const BW=Math.SQRT1_2,bw=t=>[0,1].map(()=>eq(t,XOVER,t==='lowpass'||t==='highpass'?dB(BW):BW)),[l1,l2]=bw('lowpass'),[h1,h2]=bw('highpass');
@@ -368,8 +377,11 @@ function buildChain(c){
   // reverb, then the special effect: only the limiter follows, to avoid distortion
   wOut.connect(rCut).connect(conv).connect(rWet).connect(rOut);
   rOut.connect(fxDry).connect(pre).connect(lim).connect(post).connect(output);
+  // simulated kick and snare: a track of their own, past the filters that repair the recording; 6 ms late, like the compressor
+  const two=c.createChannelSplitter(2),simK=gain(0),simS=gain(0),late=c.createDelay(.02);late.delayTime.value=LATENCY/2;
+  sim.connect(late).connect(two);two.connect(simK,0);two.connect(simS,1);for(const n of[simK,simS]){n.connect(rOut);n.connect(rCut)}
   let warm=0,rev='off',revT=0,fx=null;
-  function apply({on,k,fx:X,rev:R,cym:Y,kick:KS,snare:SS},p,now){
+  function apply({on,k,fx:X,rev:R,cym:Y,kick:KS,snare:SS,simK:MK,simS:MS},p,now){
     const set=(a,v)=>{if(now)a.value=v;else a.setTargetAtTime(v,c.currentTime,.03)};
     set(stage.gain,p.stage);
     set(hp.frequency,on.clean?35:5);
@@ -378,7 +390,9 @@ function buildChain(c){
     const K=KICKS[KS.type],kA=KS.type==='off'?0:KS.amt,V=SNARES[SS.type],sA=V.tone?SS.amt:0,noS=SS.type==='mute'&&p.mute,q=p.kit,m=q?.m,open=v=>lin(v)-1;
     const nk=q&&q.hits[0].length>0,ns=q&&q.hits[1].length>0,off=(id,a,b)=>clamp((STUDIO[id]-m[id])*.7,a,b); // what is missing compared with a studio
     set(kick.gain,kA?p.kick.g*Math.min(1.2,kA)*(nk?0:1):0);
-    set(sub.gain,nk&&kA?q.sub*K.sub*kA:0);set(tone.gain,ns&&sA?q.tone*V.tone*sA:0);
+    // the simulated drums take the place of the low end and the body rebuilt under the hits
+    const less=M=>p.sim&&M.on?1-Math.min(1,M.amt):1;set(simK.gain,p.sim&&MK.on?p.stage*MK.amt:0);set(simS.gain,p.sim&&MS.on?p.stage*MS.amt:0);
+    set(sub.gain,nk&&kA?q.sub*K.sub*kA*less(MK):0);set(tone.gain,ns&&sA?q.tone*V.tone*sA*less(MS):0);
     set(kClick.amt,nk&&kA?open((off('click',-1,5)+K.click)*kA):0);set(kMud.amt,nk&&kA?open((off('mud',-6,0)+K.mud)*kA):0);
     if(ns){set(sBody.f,q.sf);set(sRing.f,q.ringF)}
     set(sBody.amt,ns&&sA?open((off('body',-2,4)+V.body)*sA):0);set(sBox.amt,ns&&sA?open((off('box',-3,4)+V.box)*sA):0);
@@ -402,7 +416,7 @@ function buildChain(c){
     set(pre.gain,p.pre);set(lim.threshold,on.loud?-3:0);set(lim.ratio,on.loud?20:1);set(post.gain,on.loud?unMake(-3,20):1);
     const w=on.warm?.6+.6*k:0;if(w!==warm){shaper.curve=w?curve(w):null;warm=w}
   }
-  return{input,output,ctl,fix,room,mute,lay,apply,eqs:[hp,box,kick,att,cym]};
+  return{sim,input,output,ctl,fix,room,mute,lay,apply,eqs:[hp,box,kick,att,cym]};
 }
 
 /* ---------- analysis: every recording gets its own settings ---------- */
@@ -612,10 +626,10 @@ async function loudness(b,t,plan){
 }
 // sound and gain curve always start together
 function feed(c,b,p,dest,ch){
-  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.room,ch.room],[p.mute,ch.mute],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
+  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.room,ch.room],[p.mute,ch.mute],[p.lay,ch.lay],[p.sim,ch.sim]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
   return{go(w=0,t=0){for(const s of all)s.start(w,t)},rate(v){for(const s of all)s.playbackRate.value=v},loop(){for(const s of all)s.loop=true},stop(){for(const s of all){try{s.stop()}catch{}s.disconnect()}}};
 }
-const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,room:null,mute:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},low:{g:0},mid:{g:0},cym:{g:-2}};
+const NEUTRAL={kit:null,lay:null,sim:null,stage:1,pre:1,dry:1,env:null,room:null,mute:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},low:{g:0},mid:{g:0},cym:{g:-2}};
 const plans=new WeakMap();
 const prepare=b=>{
   if(!plans.has(b))plans.set(b,(async()=>{
@@ -627,8 +641,16 @@ const prepare=b=>{
   })());
   return plans.get(b);
 };
+// the simulated kick and snare, made only when one of them is on
+const sims=new WeakMap();
+async function simulate(b,kit){
+  if(!kit||!state.simK.on&&!state.simS.on)return null;
+  if(!sims.has(kit))sims.set(kit,script('lib/sim.js').then(()=>DrumSim.make(()=>chans(b).slice(0,2),b.length,b.sampleRate,kit,[STUDIO.low+3,0])).catch(e=>{console.error(e);sims.delete(kit);simBad=true;return null}));
+  return sims.get(kit);
+}
+let simBad=false;
 async function balance(b){
-  const p={...await prepare(b),...fixed.get(b)},w=await loudness(b,p.t,p);
+  const p={...await prepare(b),...fixed.get(b)};p.sim=await simulate(b,p.kit);const w=await loudness(b,p.t,p);
   // "Final volume" aims at -14 LUFS, limiting peaks by 6 dB at most; without it, the original volume is kept
   const g=state.on.loud?Math.min(-14-w.L,3-w.peak):Math.min(p.orig.L-w.L,-1-w.peak);
   return{...p,pre:lin(g),dry:lin(Math.min(w.L+g-p.orig.L,-1-p.orig.peak))};
@@ -645,7 +667,7 @@ let plan=NEUTRAL,levelT=0,levelN=0;
 // measure the volume again after every change: compare the tone, not who is louder
 function level(wait=120){
   clearTimeout(levelT);const n=++levelN;
-  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room||p.mute!==plan.mute;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
+  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room||p.mute!==plan.mute||p.sim!==plan.sim;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
 }
 const elG=ctx.createGain(),volG=ctx.createGain();
 const tape=ctx.createMediaElementSource(video);tape.connect(elG).connect(src);volG.connect(src);
@@ -843,7 +865,7 @@ const count=(n,w)=>n+' '+w+(n===1?'':'s');
 const lowUp=()=>{const q=plan.kit,g=q.sub*KICKS[state.kick.type].sub*state.kick.amt;return 10*Math.log10(1+Math.pow(10,(q.uK+dB(g)-q.m.low)/10))};
 const kickNote=()=>{
   if(!plan.kit)return plan.delta?' Hits couldn’t be read here: only the EQ is active.':' Finding the hits…';
-  const n=plan.kit.hits[0].length;return n?` Here: ${count(n,'kick')} found, tuned to ${Math.round(plan.kit.kf)} Hz, ${lowUp()>=1?'low end +'+Math.round(lowUp())+' dB':'low end already strong'}.`:' No kicks found here: only the EQ is active.';
+  const n=plan.kit.hits[0].length;return n?` Here: ${count(n,'kick')} found, tuned to ${Math.round(plan.kit.kf)} Hz${state.simK.on&&plan.sim?'':', '+(lowUp()>=1?'low end +'+Math.round(lowUp())+' dB':'low end already strong')}.`:' No kicks found here: only the EQ is active.';
 };
 const snareNote=()=>{
   if(state.snare.type==='mute'){const n=plan.kit?.hits[1].length;return plan.mute?n?` Here: ${count(n,'snare hit')} taken out.`:'':plan.noMute?' It couldn’t be done here: nothing changes.':' Taking it out…'}
@@ -869,21 +891,34 @@ for(const [id,P] of Object.entries(PARTS)){
   $(P.seg).onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();state[id].type=b.dataset.t;changed()};
   $(P.amt).oninput=e=>{state[id].amt=e.target.value/100;changed()};
 }
+// a real drum added on every hit, on a track of its own
+const SIMS={simK:['kick',0],simS:['snare',1]};
+const simNote=(id)=>{
+  const [d,c]=SIMS[id],q=plan.kit;if(!state[id].on)return `Adds a real ${d} sound on every hit. The original stays.`;
+  if(simBad&&!plan.sim)return 'The sound didn’t load. Check the connection and try again.';
+  if(!q)return plan.delta?'Hits couldn’t be read here.':'Finding the hits…';
+  const n=q.hits[c].length;return n?plan.sim?`Added on ${count(n,d==='kick'?'kick':'snare hit')}.`:'Adding the sound…':`No ${d==='kick'?'kicks':'snare hits'} found here: nothing to add.`;
+};
+for(const id in SIMS){
+  $(id).onclick=()=>{wake();state[id].on=!state[id].on;simBad=false;changed()};
+  $(id+'A').oninput=e=>{state[id].amt=e.target.value/100;changed()};
+}
 function refresh(){
+  for(const id in SIMS){const {on,amt}=state[id],v=Math.round(amt*100);$(id).setAttribute('aria-pressed',on);$(id+'T').textContent=simNote(id);$(id+'A').disabled=!on;$(id+'A').value=v;$(id+'V').textContent=v+'%'}
   for(const [id,P] of Object.entries(PARTS)){
     const {type,amt}=state[id],e=$(P.amt),full=type==='mute',v=Math.min(full?100:200,Math.round(amt*100));if(id==='snare')e.max=full?100:150; // nothing is left to remove past 100%
     for(const t in P.defs)$(P.p+t).setAttribute('aria-pressed',type===t);
     $(P.text).textContent=P.defs[type].text+(type==='off'?'':P.note());e.disabled=type==='off';e.value=v;$(P.amt+'V').textContent=v+'%';
   }
   for(const [id] of STAGES){const b=$('p-'+id);b.setAttribute('aria-pressed',state.on[id]);b.lastElementChild.textContent=DESC[id](plan,state.k)}
-  for(const b of $('presets').children){const P=PRESETS[b.dataset.p],off=!P.on.length;b.setAttribute('aria-pressed',STAGES.every(([id])=>state.on[id]===P.on.includes(id))&&state.kick.type===P.kick&&state.snare.type===P.snare&&(state.cym.type==='off')===off&&(!off||state.rev.type==='off'&&state.fx.type==='off'))}
+  for(const b of $('presets').children){const P=PRESETS[b.dataset.p],off=!P.on.length;b.setAttribute('aria-pressed',STAGES.every(([id])=>state.on[id]===P.on.includes(id))&&state.kick.type===P.kick&&state.snare.type===P.snare&&(state.cym.type==='off')===off&&(!off||state.rev.type==='off'&&state.fx.type==='off'&&!state.simK.on&&!state.simS.on))}
   $('amount').value=Math.round(state.k*100);$('amountV').textContent=Math.round(state.k*100)+'%';
   $('mp3').disabled=busy||!downloads||!live;
   const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
   $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
   const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
   for(const id of['open','goHome','orig','filt','pp','seek'])$(id).disabled=busy;
-  for(const id of['amount','thump','snap','tame','wet','crazy']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
+  for(const id of['amount','thump','snap','tame','wet','crazy','simKA','simSA']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
 }
 function changed(){
@@ -891,7 +926,7 @@ function changed(){
   const b=live;if(b&&fixes.get(b)?.key!==wanted())repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e)); // "Tight hits" and "Mute" change what the other filters hear
 }
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b)return;wake();state.on[b.dataset.id]=!state.on[b.dataset.id];changed()};
-$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type=state.fx.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length){state.rev.type=state.cym.type=state.fx.type='off';state.simK.on=state.simS.on=false}else if(state.cym.type==='off')state.cym.type='soft';changed()};
 $('amount').oninput=e=>{state.k=e.target.value/100;changed()};
 $('orig').onclick=()=>{wake();setOrig(true)};
 $('filt').onclick=()=>{wake();setOrig(false)};
@@ -1055,7 +1090,7 @@ function strikes(dt){
   const v=[0,zone(40,110),Math.min(zone(170,320),zone(1500,3500))*1.25,0,zone(8000,15000),zone(3500,8000)];
   v[TOM]=Math.max(0,zone(100,220)-v[KICK]*.6); // the kick spills into the tom range
   const q=plan.kit,now=video.currentTime*1000;
-  if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(i===SNARE&&plan.mute&&state.snare.type==='mute')continue;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
+  if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(i===SNARE&&plan.mute&&state.snare.type==='mute'&&!state.simS.on)continue;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
   for(let i=1;i<6;i++){const up=Math.max(0,v[i]-slow[i]);slow[i]+=(v[i]-slow[i])*(1-Math.exp(-dt/.18));const old=hit[i];hit[i]=Math.max(Math.min(1,up*3.2),hit[i]*Math.exp(-dt/.13));if(i>3&&hit[i]-old>.3&&!calm.matches)for(const [a,b,w] of i===4?[[14,27,12]]:[[31,12,17],[98,13,19]])for(let k=0;k<12;k++)sparks.push({x:a+(Math.random()*2-1)*w,y:b,u:(Math.random()-.5)*14,v:-8-Math.random()*22,t:.45})}
   sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
 }
@@ -1092,6 +1127,7 @@ function start(d){
   for(const [id,D] of[['kick',KICKS],['snare',SNARES]])if(Object.hasOwn(D,d?.[id]?.type))state[id]={type:d[id].type,amt:clamp(+d[id].amt||1,.1,1.5)};
   if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};
   if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};
+  for(const id in SIMS)if(d?.[id])state[id]={on:d[id].on===true,amt:clamp(+d[id].amt||1,.1,2)};
   showTab(Object.hasOwn(TABS,d?.tab||'')?d.tab:'sound');
   chain.apply(state,plan);refresh();frame();
   fromAddress();

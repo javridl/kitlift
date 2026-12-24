@@ -18,6 +18,7 @@ On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
 Open a video or an audio file, pick the sound you like, save the result.
 
 - Finds every kick and snare hit and reinforces only those moments
+- Can add a recorded kick or snare on every hit, on a track of its own with its own level
 - Can take the snare out and leave the rest of the kit playing
 - Cleans clang and wash from cheap cymbals
 - Seven switchable filters, four reverb settings, level-matched before and after

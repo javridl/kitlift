@@ -11,55 +11,51 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d2cec4,#0c0c0b);--grid:light-dark(#dcd9d0,#171716);--ink:light-dark(#171611,#e4e1d7);--mute:light-dark(#55524a,#a19e94);--off:light-dark(#b3afa4,#35342f);--acc:light-dark(#c22a12,#ff5a3c);--key:light-dark(#171611,#e4e1d7);--pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px);--line:1px solid var(--ink)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* E-ink look: black ink on white paper, and one shadow for everything. Every mark
+   (text, lines, boxes, icons, bars) casts a grey copy just below and to the right, like
+   the dots of the drums. Boxes are see-through, so what is inside them casts it too. */
+:root{color-scheme:light;--bg:#fdfdfc;--ink:#121212;--mute:#484846;--off:#cfcfcb;--line:1px solid var(--ink);--cast:drop-shadow(1.6px 2.2px 0 rgb(0 0 0/.17)) drop-shadow(0 1px 1.3px rgb(0 0 0/.3));--pt:env(safe-area-inset-top,0px);--pb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/12px 12px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);font:15px/1.4 "Departure Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+/* two patches of dots, as left behind by a slow screen, and the grain of the paper */
+body{margin:0;color:var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cpattern id='p' width='15' height='15' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='7.5' cy='7.5' r='4.5' fill-opacity='.045'/%3E%3C/pattern%3E%3Cellipse cx='50%25' cy='50%25' rx='50%25' ry='50%25' fill='url(%23p)'/%3E%3C/svg%3E") 32vw -4vh/92vw 32vh no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cpattern id='p' width='15' height='15' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='7.5' cy='7.5' r='4.5' fill-opacity='.045'/%3E%3C/pattern%3E%3Cellipse cx='50%25' cy='50%25' rx='50%25' ry='50%25' fill='url(%23p)'/%3E%3C/svg%3E") -28vw 33vh/60vw 28vh no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") var(--bg);font:15px/1.4 "Departure Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
+header,#open,#nopic,.spots,#pp,#status,#time,.blocks,.row,.note,.head>*,section>*,nav,.out{filter:var(--cast)}
 button{font:inherit;min-height:44px;padding:0 10px;border:0;border-radius:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible,.wave:has(:focus-visible){outline:2px solid var(--acc);outline-offset:-2px}
+button:focus-visible,input:focus-visible,.wave:has(:focus-visible){outline:2px solid var(--ink);outline-offset:-2px}
 button:disabled,input:disabled{opacity:.4;cursor:default}
-[aria-pressed=true],[aria-selected=true]{background:var(--ink);color:var(--bg)}
-
+[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .deck{padding:var(--pt) 16px 0}
 header{display:flex;align-items:center;gap:4px;min-height:58px;border-bottom:var(--line)}
 h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;margin:0;margin-inline-end:auto;white-space:nowrap}
-#open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;background:var(--acc);color:var(--bg)}
-#open.again{min-height:44px;background:none;color:inherit;border:var(--line)}
-
+#open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border:2px solid var(--ink)}
+#open.again{min-height:44px;border-width:1px}
 /* the video, or the dot-matrix drum kit */
 .view{position:relative}
-.view.drag{outline:2px dashed var(--acc);outline-offset:-6px}
-video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;object-fit:contain;background:#0c0c0b;cursor:pointer}
+.view.drag{outline:2px dashed var(--ink);outline-offset:-6px}
+video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;object-fit:contain;background:#0c0c0b;cursor:pointer;filter:grayscale(1) contrast(1.12);box-shadow:1.6px 2.2px 0 rgb(0 0 0/.17),0 2px 3px rgb(0 0 0/.3)}
 .view.dial video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.kit{position:relative;font-size:14px;line-height:1.2}
-.kit canvas{display:block;width:100%;aspect-ratio:128/76}
-.kit canvas{cursor:pointer}
+.kit canvas{display:block;width:100%;aspect-ratio:128/76;cursor:pointer;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.35))}
+.view:not(.dial) .kit{max-width:none;margin-top:8px}.view:not(.dial) .kit canvas{display:none}
 /* one button per drum, right under the drawing and joined to it by a line; the row stays when the picture is on screen */
 .spots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.spots button{min-height:44px;padding:0 6px;background:var(--bg);border:var(--line);font-size:15px;white-space:nowrap;box-shadow:var(--soft)}
-.spots button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.view:not(.dial) .kit{max-width:none;margin-top:8px}.view:not(.dial) .kit canvas{display:none}
-.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.head[hidden]{display:none}
-.head h2{margin:0;font:inherit;font-size:20px}.head button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 12px}
+.spots button{padding:0 6px;border:var(--line);line-height:1.2;white-space:nowrap}
 #nopic{margin:8px 0;font-size:14px;color:var(--mute)}
-
-.wave{position:relative;height:49px;margin-top:10px;border-block:var(--line)}
+.wave{position:relative;height:49px;margin-top:10px;border-block:var(--line);filter:drop-shadow(1px 1.2px 0 rgb(0 0 0/.12)) drop-shadow(0 1px 1px rgb(0 0 0/.18))}
 .wave canvas{width:100%;height:100%;display:block}
 .wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .bar{display:flex;align-items:center;gap:14px;padding:12px 0}
 .bar>div{flex:1}
 /* oval hardware-style key */
-#pp{flex:none;width:84px;height:52px;padding:0;border-radius:50%;background:var(--key);color:var(--bg);box-shadow:0 3px 0 var(--off)}
-#pp:active{transform:translateY(2px);box-shadow:0 1px 0 var(--off)}
+#pp{flex:none;width:84px;height:52px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg)}
 #pp svg{display:block;margin:auto}
+#pp:active,#vid:active,#mp3:active{transform:translateY(2px)}
 #status{margin:0;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .read{display:flex;align-items:center;gap:10px;margin-top:4px;color:var(--mute)}
 #time{white-space:nowrap}
-.blocks{flex:1;max-width:220px;height:12px;--n:var(--off)}
-.blocks,.fader input{background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
-.blocks.hot{background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--off) 0)}
-
+/* bars made of blocks: sound level, amounts, export progress */
+.blocks{flex:1;max-width:220px;height:12px}
+.blocks,.fader input,.prog i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+.blocks,.fader input{background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) 0)}
 /* cells split by hairlines */
 .row{display:flex;border:var(--line)}
 .row #eye{border-left:var(--line);white-space:nowrap}
@@ -69,7 +65,9 @@ video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;
 .seg button+button{border-left:var(--line)}
 .nine{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .nine button:nth-child(3n+1){border-left:0}.nine button:nth-child(n+4){border-top:var(--line)}
-main{padding:16px 16px calc(var(--pb) + 134px);max-width:620px;margin:0 auto}
+main{padding:16px 16px calc(var(--pb) + 164px);max-width:620px;margin:0 auto}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.head h2{margin:0;font:inherit;font-size:20px}.head button{display:flex;align-items:center;gap:8px;padding:0 0 0 12px}
 .pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-inline-start:var(--line)}
 .pad{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:0 10px;min-height:54px;padding:6px 10px;text-align:start;line-height:1.2;border:solid var(--ink);border-width:0 1px 1px 0}
 .pad:last-child:nth-child(odd){grid-column:1/-1}
@@ -80,7 +78,7 @@ main{padding:16px 16px calc(var(--pb) + 134px);max-width:620px;margin:0 auto}
 .pad[aria-pressed=true] i{background:var(--ink)}
 a{color:inherit}
 .out{flex-wrap:wrap}
-.out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--acc);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
+.out #keep{order:-1;flex:1 0 100%;min-height:60px;font-size:18px;background:var(--ink);color:var(--bg);overflow:hidden;text-overflow:ellipsis}
 .out:has(#keep:not([hidden])) #vid,.out:has(#keep:not([hidden])) #mp3{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .note{margin:14px 0 0;color:var(--mute);max-width:60ch}
 .set{margin-top:18px;border-block:var(--line);padding:8px 0}
@@ -90,63 +88,35 @@ label{display:flex;justify-content:space-between}
 .fader input{appearance:none;-webkit-appearance:none;flex:1;height:24px;margin:0;border-radius:0;cursor:pointer}
 .fader input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;background:var(--ink)}
 .fader input::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:0;background:var(--ink)}
-.fader:has(input:focus-visible){outline:2px solid var(--acc)}
-/* downloads: one bar, visible from every tab */
-.dock{position:fixed;inset:auto 0 0;z-index:2}
-.out{display:flex;align-items:center;background:var(--bg);border-top:var(--line)}
-.out button{flex:1;min-height:50px;padding:0 6px;white-space:nowrap}
-.out button+button{border-left:var(--line)}
-#vid:enabled{background:var(--acc);color:var(--bg)}
-.out #stop{flex:none;padding:0 18px;border-left:var(--line)}
-
-.prog{flex:1;height:14px;margin:0 14px}
-.prog i{display:block;height:100%;width:0;background:linear-gradient(var(--acc),var(--acc));-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
-
-nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:var(--line)}
-nav button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;font-size:16px}
+.fader:has(input:focus-visible){outline:2px solid var(--ink)}
+/* always at the bottom: reverb, special effects and the downloads */
+.dock{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg)}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:var(--line)}
+nav button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;font-size:16px;color:var(--mute)}
 nav button+button{border-left:var(--line)}
-
+nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 5px 0 var(--ink)} /* a thick mark, so nothing competes with the downloads */
+.out{display:flex;align-items:center;gap:8px;padding:8px 12px calc(var(--pb) + 8px);border-top:var(--line)}
+.out button{flex:1;min-height:60px;padding:0 6px;white-space:nowrap}
+#vid,#mp3{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--ink);color:var(--bg);font-size:20px;line-height:1.05;text-align:start}
+#vid:disabled,#mp3:disabled{opacity:1;background:var(--bg);color:#767672;outline:1px dashed;outline-offset:-1px}
+.out small{display:block;font-size:13px}
+.out #stop{flex:none;padding:0 18px;border:var(--line)}
+.prog{flex:1;height:14px;margin:0 14px}
+.prog i{display:block;height:100%;width:0;background:var(--ink)}
 @media(min-width:860px){
-  .dock{display:contents}
-  nav,.out{z-index:2}
   body{display:grid;grid-template:'d n' auto 'd o' auto 'd m' 1fr/minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
   .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
   .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
   h1{font-size:46px}header{min-height:80px}
   video{max-height:54vh}.kit{max-width:calc(48vh*128/76);margin:0 auto}.wave{height:65px}
-  nav{grid-area:n;position:sticky;top:0;border:0;border-bottom:var(--line)}nav button{min-height:80px}
-  .out{grid-area:o;position:sticky;top:81px;border:0;border-bottom:var(--line)}
+  /* the dock opens up at the top of the right column */
+  .dock{display:contents}
+  nav,.out{position:sticky;z-index:2;border:0;border-bottom:var(--line);background:var(--bg);filter:none;box-shadow:1.6px 2.2px 0 rgb(0 0 0/.12)}
+  nav>*,.out>*{filter:var(--cast)}
+  nav{grid-area:n;top:0}nav button{min-height:80px}nav button[aria-pressed=true]{box-shadow:inset 0 -5px 0 var(--ink)}
+  .out{grid-area:o;top:81px;padding:14px 28px;gap:14px}
   main{grid-area:m;margin:0;width:100%;padding:28px}
 }
-
-/* ---------- e-ink ---------- */
-:root,:root[data-theme]{color-scheme:light;--bg:#fdfdfc;--ink:#121212;--mute:#484846;--off:#cfcfcb;--acc:#121212;--key:#121212;--soft:0 0 5px rgb(0 0 0/.16),0 2px 4px rgb(0 0 0/.2)}
-body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");text-shadow:0 0 1.5px rgb(0 0 0/.35),0 1px 2px rgb(0 0 0/.14)}
-/* what a slow screen leaves behind from the page before */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,rgb(0 0 0/.09) 4px,transparent 5px) 0 0/15px 15px;-webkit-mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%);mask:radial-gradient(ellipse 46% 16% at 78% 12%,#000 60%,transparent 62%),radial-gradient(ellipse 30% 14% at 2% 47%,#000 60%,transparent 62%)}
-[aria-pressed=true],#pp,.out button{text-shadow:none}
-.kit canvas{filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.35))}
-video{filter:grayscale(1) contrast(1.12);box-shadow:var(--soft)}
-#open,#open.again{min-height:52px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--soft)}
-#open.again{min-height:44px;border-width:1px}
-.row,.seg,.pads{background:var(--bg);box-shadow:var(--soft)}
-.row .seg{box-shadow:none}
-#pp{box-shadow:0 0 6px rgb(0 0 0/.25),0 4px 6px rgb(0 0 0/.3)}
-.pad[aria-pressed]{text-shadow:0 0 1.5px rgb(0 0 0/.3)}
-/* downloads first: two solid blocks */
-.out{gap:8px;padding:8px 12px calc(var(--pb) + 8px);border-top:var(--line)}
-.out button,.out button+button{border:0}
-#vid,#mp3,#vid:enabled{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;background:var(--ink);color:var(--bg);font-size:20px;line-height:1.05;text-align:start;box-shadow:0 0 6px rgb(0 0 0/.22),0 3px 6px rgb(0 0 0/.3)}
-#vid[hidden],#mp3[hidden]{display:none!important}
-#vid:active,#mp3:active{transform:translateY(2px);box-shadow:0 1px 2px rgb(0 0 0/.3)}
-#vid:disabled,#mp3:disabled{opacity:1;background:var(--bg);color:#767672;outline:1px dashed #767672;outline-offset:-1px;box-shadow:none}
-.out small{display:block;font-size:13px}
-.out #stop{min-height:60px;border:1px solid var(--ink)}
-main{padding-bottom:calc(var(--pb) + 164px)}
-/* tabs: a thick mark instead of a filled block, so nothing competes with the downloads */
-nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 5px 0 var(--ink)}
-nav button:not([aria-pressed=true]){color:var(--mute)}
-@media(min-width:860px){main{padding-bottom:28px}.out{padding:14px 28px;gap:14px}nav button[aria-pressed=true]{box-shadow:inset 0 -5px 0 var(--ink)}}
 /* a new panel settles in steps, like a slow refresh */
 @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:ink .28s steps(4)}@keyframes ink{from{opacity:.15;filter:blur(1.5px)}to{opacity:1;filter:none}}}
 </style>
@@ -176,7 +146,6 @@ nav button:not([aria-pressed=true]){color:var(--mute)}
 </div>
 </div>
 <main id="panel">
-  <p class="note" id="dlNote" hidden>Files can’t be downloaded here: open this page in a browser.</p>
   <div class="head" id="head"><h2 id="part"></h2><button id="t-sound" data-go="sound"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Back to mix</button></div>
   <section id="sound" aria-label="Mix">
     <div class="seg" id="presets" role="group" aria-label="Presets"></div>
@@ -855,8 +824,6 @@ function refresh(){
   const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
   for(const id of['open','orig','filt','pp','seek'])$(id).disabled=busy;
   for(const id of['amount','thump','snap','tame','wet','crazy']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
-
-
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
 }
 function changed(){
@@ -976,15 +943,10 @@ function overview(b){
 const cv=$('wave'),g2=cv.getContext('2d'),wave=new Float32Array(2048);
 const size=()=>{const d=devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;drawn=''};
 const ro=new ResizeObserver(size);ro.observe(cv);
-let drawn='',vu=0,peakT=0,last=0,pal={},palT=-1e9;
+const INK='#121212',PAPER='#fdfdfc',GREY='#cfcfcb'; // as in the style sheet
+let drawn='',vu=0,last=0;
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 $('seek').oninput=e=>{if(video.duration)video.currentTime=e.target.value/1000*video.duration};
-// colours come from the theme, so canvas and page always match
-function colours(now){
-  if(now-palT<400)return;palT=now;const c=getComputedStyle($('screen')).color,o=getComputedStyle($('meter')),t=document.createElement('i');
-  t.style.cssText='color:var(--acc);background:var(--off);border-color:var(--bg)';$('screen').append(t);const q=getComputedStyle(t),n={ink:c,acc:q.color,off:q.backgroundColor,bg:q.borderTopColor};t.remove();
-  if(n.ink!==pal.ink||n.off!==pal.off){pal=n;drawn='';still=''}
-}
 function drawWave(at){
   const d=devicePixelRatio||1,W=cv.width/d,H=cv.height/d,n=Math.min(240,Math.floor(W/4)),st=W/n,rows=Math.floor((H-4)/4),mark=plan.kit?.hits[{kick:0,snare:1}[state.tab]],key=[Math.floor(at*n),W,!!peaks,mark?.length].join();
   if(key===drawn)return;drawn=key;
@@ -992,11 +954,11 @@ function drawWave(at){
   const now=Math.min(n-1,Math.floor(at*n));
   for(let i=0;i<n;i++){
     let m=0;if(peaks)for(let j=Math.floor(i*240/n);j<(i+1)*240/n;j++)m=Math.max(m,peaks[j]||0);
-    const h=Math.max(1,Math.round(m*(mark?rows-2:rows)));g2.fillStyle=i===now?pal.acc:i<now?pal.ink:pal.off;
+    const h=Math.max(1,Math.round(m*(mark?rows-2:rows)));g2.fillStyle=i<=now?INK:GREY;
     for(let y=0;y<(i===now?rows:h);y++)g2.fillRect(i*st,H-6-y*4,st-1,3);
   }
   // in the Kick and Snare tabs the top row marks the hits found
-  if(mark&&live){g2.fillStyle=pal.acc;const s=new Set(mark.map(t=>Math.floor(t/1000/live.duration*n)));for(const i of s)g2.fillRect(i*st,H-6-(rows-1)*4,st-1,3)}
+  if(mark&&live){g2.fillStyle=INK;const s=new Set(mark.map(t=>Math.floor(t/1000/live.duration*n)));for(const i of s)g2.fillRect(i*st,H-6-(rows-1)*4,st-1,3)}
 }
 
 /* The kit is drawn in greys on a 128×76 grid, then reduced to dots
@@ -1037,25 +999,25 @@ function drawKit(){
   const key=hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
   const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
   const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
-  kg.fillStyle=pal.off;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=pal.ink;dots(0,0); // offset shadow, as on LCD displays
+  kg.fillStyle=GREY;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=INK;dots(0,0); // offset shadow, as on LCD displays
   // straight lines from each drum to its button
-  for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w] of[[pal.bg,5],[pal.ink,1.2]]){
-    kg.strokeStyle=ink;kg.lineWidth=w;kg.beginPath();for(let i=0;i<l.length;i+=2)kg[i?'lineTo':'moveTo'](l[i]*s,l[i+1]*s);kg.stroke();
-    if(ink===pal.ink){kg.fillStyle=pal.bg;kg.fillRect(l[0]*s-4,l[1]*s-4,8,8);kg.strokeRect(l[0]*s-4,l[1]*s-4,8,8)}
+  for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w,o] of[[PAPER,5,0],[GREY,1.4,1],[INK,1.4,0]]){
+    kg.strokeStyle=ink;kg.lineWidth=w;kg.beginPath();for(let i=0;i<l.length;i+=2)kg[i?'lineTo':'moveTo'](l[i]*s+o*1.6,l[i+1]*s+o*2.2);kg.stroke();
+    if(ink===INK){kg.fillStyle=PAPER;kg.fillRect(l[0]*s-4,l[1]*s-4,8,8);kg.strokeRect(l[0]*s-4,l[1]*s-4,8,8)}
   }
 }
 // tapping a drum opens its tab
 kc.onclick=e=>{const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};
 function frame(now=0){
-  requestAnimationFrame(frame);alive(performance.now());follow();colours(now);
+  requestAnimationFrame(frame);alive(performance.now());follow();
   const dur=video.duration||0,at=dur?video.currentTime/dur:0;
   drawWave(at);
   const t=dur?clock(video.currentTime)+'/'+clock(dur):'0:00';if($('time').textContent!==t){$('time').textContent=t;$('seek').value=Math.round(at*1000);$('seek').setAttribute('aria-valuetext',t)}
   const dt=Math.min(.1,(now-last)/1000);last=now;
-  an.getFloatTimeDomainData(wave);let e=0,p=0;for(const v of wave){e+=v*v;p=Math.max(p,Math.abs(v))}
+  an.getFloatTimeDomainData(wave);let e=0;for(const v of wave)e+=v*v;
   const want=clamp(1+dB(Math.sqrt(e/wave.length))/42,0,1); // bar from -42 to 0 dBFS
-  vu+=(want-vu)*(1-Math.exp(-dt/(want>vu?.03:.16)));if(p>=.99)peakT=now;
-  $('meter').style.setProperty('--p',Math.round(vu*50)*2+'%');$('meter').classList.toggle('hot',!!peakT&&now-peakT<600);
+  vu+=(want-vu)*(1-Math.exp(-dt/(want>vu?.03:.16)));
+  $('meter').style.setProperty('--p',Math.round(vu*50)*2+'%');
   if($('screen').classList.contains('dial')){strikes(dt);drawKit()}
 }
 
@@ -1064,9 +1026,8 @@ function start(d){
   if(d?.on)for(const [id] of STAGES)if(typeof d.on[id]==='boolean')state.on[id]=d.on[id];
   if(d?.k>=.5&&d.k<=1.5)state.k=d.k;
   for(const [id,D] of[['kick',KICKS],['snare',SNARES]])if(Object.hasOwn(D,d?.[id]?.type))state[id]={type:d[id].type,amt:clamp(+d[id].amt||1,.1,1.5)};
-  if(d?.on?.kick===false&&!d.kick)state.kick.type='off'; // settings saved by the previous version
-  if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};else if(d?.on?.cym===false)state.cym.type='off';
-  if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};else if(d?.on?.room)state.rev.type='room';
+  if(Object.hasOwn(CYMS,d?.cym?.type))state.cym={type:d.cym.type,amt:clamp(+d.cym.amt||1,.1,1.2)};
+  if(Object.hasOwn(REVERBS,d?.rev?.type))state.rev={type:d.rev.type,amt:clamp(+d.rev.amt||.3,.05,1)};
   showTab(Object.hasOwn(TABS,d?.tab||'')?d.tab:'sound');
   chain.apply(state,plan);refresh();frame();
   // the demo is a file like any other

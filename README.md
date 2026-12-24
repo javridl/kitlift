@@ -5,6 +5,7 @@ Makes drum performances recorded on a phone sound better. Open a video or an aud
 On iPhone, open the site in Safari, then Share and *Add to Home Screen*.
 
 - Finds every kick and snare hit and reinforces only those moments
+- Can take the snare out and leave the rest of the kit playing
 - Cleans clang and wash from cheap cymbals
 - Seven switchable filters, four reverb settings, level-matched before and after
 - Adds special effects for fun: old radio, distortion, 8-bit, vinyl, underwater, robot, dub echo, jet
@@ -25,5 +26,6 @@ No build step. Serve the folder with any web server, for example `python3 -m htt
 | `lame.min.js`: [lamejs](https://github.com/zhuker/lamejs) MP3 encoder | LGPL 3.0 |
 | Departure Mono and Redaction 50 fonts | OFL 1.1, see `fonts/` |
 | Hit-detection network in `lib/drums.js` and room-removal network in `lib/room.js`, trained on [E-GMD](https://magenta.tensorflow.org/datasets/e-gmd) by Google Magenta | Dataset CC BY 4.0 |
+| Snare-removal network in `lib/snare.js`, trained on [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums), [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) and [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) by Karoryfer Samples, with rhythms and hits from E-GMD | Samples CC0, E-GMD CC BY 4.0 |
 
 The rest of the code is released under the GNU GPL 3.0, see `LICENSE`.

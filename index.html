@@ -245,7 +245,8 @@ const SNARES={
   off:{name:'Original',text:'Snare left as it is.'},
   fat:{name:'Fat',text:'More body under every hit, a bigger drum.',tone:.7,body:0,crack:0,box:0,ring:.7},
   crack:{name:'Crack',text:'Bright and cutting, it jumps out of the mix.',tone:.4,body:-1,crack:2.5,box:0,ring:.7},
-  dry:{name:'Dry',text:'Short and controlled: ringing and boxiness go first.',tone:.4,body:0,crack:-1,box:-5,ring:1.2}
+  dry:{name:'Dry',text:'Short and controlled: ringing and boxiness go first.',tone:.4,body:0,crack:-1,box:-5,ring:1.2},
+  mute:{name:'Mute',text:'Takes the snare out and leaves the rest of the kit playing.'}
 };
 // typical kick and snare levels in studio recordings, in dB relative to all the hits together
 const STUDIO={low:.5,mud:-14.5,click:-16,body:-2,box:-3,crack:-10};
@@ -326,7 +327,7 @@ function buildChain(c){
   const gain=v=>{const n=c.createGain();n.gain.value=v;return n};
   const eq=(type,f,q=.7)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n};
   const dyn=(at,re,kn)=>{const n=c.createDynamicsCompressor();n.threshold.value=0;n.ratio.value=1;n.attack.value=at;n.release.value=re;n.knee.value=kn;return n};
-  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),room=gain(0),stage=gain(1);
+  const input=gain(1),output=gain(1),ctl=gain(1),fix=gain(0),room=gain(0),mute=gain(0),stage=gain(1);
   const hp=eq('highpass',5),box=eq('peaking',400,1.1),kick=eq('peaking',70,.9),att=eq('peaking',3500,.8),low=eq('peaking',72,.8),mid=eq('peaking',2000,.8),cym=eq('highshelf',7000);
   // two bands split at 2 kHz: each follows its own gain curve, computed in advance
   const BW=Math.SQRT1_2,bw=t=>[0,1].map(()=>eq(t,XOVER,t==='lowpass'||t==='highpass'?dB(BW):BW)),[l1,l2]=bw('lowpass'),[h1,h2]=bw('highpass');
@@ -334,7 +335,7 @@ function buildChain(c){
   ctl.connect(split);split.connect(dl,0);split.connect(dh,1);dl.connect(gl.gain);dh.connect(gh.gain);
   const comp=dyn(.03,.25,12),trim=gain(1),wIn=gain(.25),shaper=c.createWaveShaper(),wOut=gain(4);
   const rCut=eq('highpass',200),conv=new ConvolverNode(c,{disableNormalization:true}),rWet=gain(0),rOut=gain(1),fxDry=gain(1),pre=gain(1),lim=dyn(.001,.12,0),post=gain(1);
-  fix.connect(stage);room.connect(stage); // cymbal and room corrections, added to the original
+  for(const n of[fix,room,mute])n.connect(stage); // cymbal, room and snare corrections, added to the original
   // kick and snare: layers under the hits, and equalisers that open only while the drum sounds
   const lay=gain(1),parts=c.createChannelSplitter(4),sub=gain(0),tone=gain(0);
   lay.connect(parts);parts.connect(sub,0);parts.connect(tone,1);sub.connect(stage);tone.connect(stage);
@@ -353,7 +354,7 @@ function buildChain(c){
     set(hp.frequency,on.clean?35:5);
     set(box.frequency,p.box.f);set(kick.frequency,p.kick.f);
     set(low.gain,on.clean?p.low.g*k:0);set(mid.gain,on.attack?p.mid.g*k:0);set(box.gain,on.box?p.box.g*k:0);set(att.gain,on.attack?p.attack.g*k:0);
-    const K=KICKS[KS.type],kA=KS.type==='off'?0:KS.amt,V=SNARES[SS.type],sA=SS.type==='off'?0:SS.amt,q=p.kit,m=q?.m,open=v=>lin(v)-1;
+    const K=KICKS[KS.type],kA=KS.type==='off'?0:KS.amt,V=SNARES[SS.type],sA=V.tone?SS.amt:0,noS=SS.type==='mute'&&p.mute,q=p.kit,m=q?.m,open=v=>lin(v)-1;
     const nk=q&&q.hits[0].length>0,ns=q&&q.hits[1].length>0,off=(id,a,b)=>clamp((STUDIO[id]-m[id])*.7,a,b); // what is missing compared with a studio
     set(kick.gain,kA?p.kick.g*Math.min(1.2,kA)*(nk?0:1):0);
     set(sub.gain,nk&&kA?q.sub*K.sub*kA:0);set(tone.gain,ns&&sA?q.tone*V.tone*sA:0);
@@ -363,7 +364,8 @@ function buildChain(c){
     set(sCrack.amt,ns&&sA?open((off('crack',-2,5)+V.crack)*sA):0);set(sRing.amt,ns&&sA?open(-clamp((q.ring-5)*V.ring,0,14)*sA):0);
     const y=CYMS[Y.type],on2=Y.type!=='off';
     set(fix.gain,on2?Math.min(1.2,y.fix*Y.amt):0);if(on2)set(cym.frequency,y.f);set(cym.gain,on2?((y.g>0?0:p.cym.g)+y.g)*Y.amt:0);
-    set(room.gain,on.punch&&p.room?Math.min(1.1,k):0);
+    set(mute.gain,noS?Math.min(1,SS.amt):0);
+    set(room.gain,on.punch&&p.room?noS?1:Math.min(1.1,k):0); // the snare was measured with all the room gone
     const g2=on.punch&&!p.room?k:0;set(dl.gain,g2);set(dh.gain,g2); // simpler gate, until the room analysis is ready
     const th=-24*k;set(comp.threshold,on.comp?th:0);set(comp.ratio,on.comp?2:1);set(trim.gain,on.comp?unMake(th,2):1);
     const wet=R.type==='off'?0:WET*Math.pow(R.amt,1.3),swap=()=>{rev=R.type;if(rev!=='off'){conv.buffer=impulse(c.sampleRate,rev);rCut.frequency.value=REVERBS[rev].low}};
@@ -379,7 +381,7 @@ function buildChain(c){
     set(pre.gain,p.pre);set(lim.threshold,on.loud?-3:0);set(lim.ratio,on.loud?20:1);set(post.gain,on.loud?unMake(-3,20):1);
     const w=on.warm?.6+.6*k:0;if(w!==warm){shaper.curve=w?curve(w):null;warm=w}
   }
-  return{input,output,ctl,fix,room,lay,apply,eqs:[hp,box,kick,att,cym]};
+  return{input,output,ctl,fix,room,mute,lay,apply,eqs:[hp,box,kick,att,cym]};
 }
 
 /* ---------- analysis: every recording gets its own settings ---------- */
@@ -456,15 +458,24 @@ const worker=src=>{const u=URL.createObjectURL(new Blob([src],{type:'text/javasc
 const cymWorker=()=>worker(cymbalFix+';onmessage=e=>{const{chs,sr,opt}=e.data,r=cymbalFix(chs,sr,opt);postMessage(r,(r.delta||[]).map(d=>d.buffer))}');
 const ask=(w,chs,sr,opt)=>new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=e=>{e.preventDefault?.();no(Error(e.message||'worker'))};w.postMessage({chs,sr,opt},chs.map(c=>c.buffer))});
 // kick and snare: find the hits and prepare the layers
+// what a network takes away from a recording, as a difference to add to it
+async function remove(net,src,sr){
+  const length=src[0].length;let w,r; // read now: Firefox empties these arrays when the sound starts playing
+  try{w=worker(net.source);r=await ask(w,src.map(c=>c.slice()),sr)}
+  catch(e){console.warn('Worker unavailable:',e.message);r=net.run(src,sr)}
+  finally{w?.terminate()}
+  const out=new AudioBuffer({numberOfChannels:src.length,length,sampleRate:sr});r.delta.forEach((d,i)=>out.getChannelData(i).set(d));
+  return{out,cut:r.cut};
+}
 async function deroom(b){
   await script('lib/room.js');
-  const sr=b.sampleRate,src=chans(b).slice(0,2);let w,r;
-  try{w=worker(RoomFix.source);r=await ask(w,src.map(c=>c.slice()),sr)}
-  catch(e){console.warn('Worker unavailable:',e.message);await pause();r=RoomFix.run(src,sr)}
-  finally{w?.terminate()}
-  const out=new AudioBuffer({numberOfChannels:src.length,length:b.length,sampleRate:sr});r.delta.forEach((d,i)=>out.getChannelData(i).set(d));
-  return{room:out,roomCut:r.cut};
+  const{out,cut}=await remove(RoomFix,chans(b).slice(0,2),b.sampleRate);return{room:out,roomCut:cut};
 }
+async function desnare(chs,sr){
+  await script('lib/room.js');await script('lib/snare.js');
+  return(await remove(SnareFix,chs,sr)).out;
+}
+const mix=(chs,d)=>chs.map((c,i)=>{const e=d.getChannelData(i),o=new Float32Array(c.length);for(let j=0;j<o.length;j++)o[j]=c[j]+e[j];return o});
 async function drums(b){
   await script('lib/drums.js');
   const sr=b.sampleRate,src=b.chs;let w,r;
@@ -476,14 +487,18 @@ async function drums(b){
 }
 // everything is measured on the sound without the room, or on the original when "Tight hits" is off
 const rooms=new WeakMap(),fixes=new WeakMap(),fixed=new WeakMap();
+const wanted=()=>state.on.punch+'-'+(state.snare.type==='mute');
 const repair=b=>{
-  const tight=state.on.punch,was=fixes.get(b);
-  if(was?.tight!==tight){const job={tight};fixes.set(b,job);job.p=(async()=>{
+  const key=wanted(),tight=state.on.punch,noSnare=state.snare.type==='mute',was=fixes.get(b);
+  if(was?.key!==key){
+    const past=was?.past?.key===key?was.past:null,twin=[was,was?.past].find(j=>j?.tight===tight),job=past||{key,tight};if(was)was.past=null;job.past=was;fixes.set(b,job); // the last two results stay at hand, to compare
+    if(past){job.p=job.p.then(r=>{if(fixes.get(b)===job)fixed.set(b,r);return r});return job.p}
+    job.p=(async()=>{
     if(tight&&!rooms.has(b))rooms.set(b,deroom(b).catch(e=>{console.error(e);return{}}));
-    const R=tight?await rooms.get(b):{},chs=chans(b).slice(0,2);
-    if(R.room)chs.forEach((c,i)=>{const d=R.room.getChannelData(i),o=chs[i]=new Float32Array(c.length);for(let j=0;j<o.length;j++)o[j]=c[j]+d[j]});
-    const work={chs,sampleRate:b.sampleRate,length:b.length},kitP=drums(work).catch(e=>{console.error(e);return{}});
-    const sr=b.sampleRate,src=chs,n=b.length,H=512*(sr>60000?2:1),M=H*60,S=H*Math.round(20*sr/H),out=new AudioBuffer({numberOfChannels:src.length,length:n,sampleRate:sr}),starts=[];
+    const R=tight?await rooms.get(b):{};let chs=chans(b).slice(0,2);chs=R.room?mix(chs,R.room):chs.map(c=>c.slice()); // a copy, for the same reason
+    const work={chs,sampleRate:b.sampleRate,length:b.length},kitP=job.kit=twin?.kit||drums(work).catch(e=>{console.error(e);return{}});
+    const mute=noSnare?await desnare(chs,b.sampleRate).catch(e=>{console.error(e);return null}):null;
+    const sr=b.sampleRate,src=mute?mix(chs,mute):chs,n=b.length,H=512*(sr>60000?2:1),M=H*60,S=H*Math.round(20*sr/H),out=new AudioBuffer({numberOfChannels:src.length,length:n,sampleRate:sr}),starts=[];
     for(let o=0;o<n;o+=S)starts.push(o);
     let pool=[],stats;
     try{pool=[cymWorker()];stats=await ask(pool[0],src.map(c=>c.slice()),sr,{info:1})}
@@ -496,7 +511,7 @@ const repair=b=>{
         const{delta}=w?await ask(w,part,sr,{stats}):cymbalFix(part,sr,{stats});
         delta.forEach((d,i)=>out.getChannelData(i).set(d.subarray(o-a,z-a),o));
       }}))}finally{pool.forEach(w=>w?.terminate())}
-    const r={delta:out,peaks:stats.peaks,cut:stats.cut,...tune(work,out),room:null,roomCut:0,...R,...await kitP};if(fixes.get(b)===job)fixed.set(b,r);return r;
+    const r={delta:out,peaks:stats.peaks,cut:stats.cut,...tune(work,out),room:null,roomCut:0,mute,noMute:noSnare&&!mute,...R,...await kitP};if(fixes.get(b)===job)fixed.set(b,r);return r;
   })()}
   return fixes.get(b).p;
 };
@@ -576,10 +591,10 @@ async function loudness(b,t,plan){
 }
 // sound and gain curve always start together
 function feed(c,b,p,dest,ch){
-  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.room,ch.room],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
+  const all=[[b,dest],...(ch?[[p.env,ch.ctl],[p.delta,ch.fix],[p.room,ch.room],[p.mute,ch.mute],[p.lay,ch.lay]]:[])].filter(x=>x[0]).map(([x,d])=>{const s=c.createBufferSource();s.buffer=x;s.connect(d);return s});
   return{go(w=0,t=0){for(const s of all)s.start(w,t)},rate(v){for(const s of all)s.playbackRate.value=v},loop(){for(const s of all)s.loop=true},stop(){for(const s of all){try{s.stop()}catch{}s.disconnect()}}};
 }
-const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,room:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},low:{g:0},mid:{g:0},cym:{g:-2}};
+const NEUTRAL={kit:null,lay:null,stage:1,pre:1,dry:1,env:null,room:null,mute:null,delta:null,box:{f:400,g:-4},kick:{f:70,g:3},attack:{g:2},low:{g:0},mid:{g:0},cym:{g:-2}};
 const plans=new WeakMap();
 const prepare=b=>{
   if(!plans.has(b))plans.set(b,(async()=>{
@@ -609,7 +624,7 @@ let plan=NEUTRAL,levelT=0,levelN=0;
 // measure the volume again after every change: compare the tone, not who is louder
 function level(wait=120){
   clearTimeout(levelT);const n=++levelN;
-  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
+  levelT=setTimeout(async()=>{const b=live;if(!b)return;try{const p=await balance(b);if(n!==levelN||b!==live)return;const fresh=p.delta!==plan.delta||p.room!==plan.room||p.mute!==plan.mute;plan=p;chain.apply(state,plan);if(orig)setOrig(true);refresh();if(fresh)sync()}catch(e){console.error(e)}},wait);
 }
 const elG=ctx.createGain(),volG=ctx.createGain();
 const tape=ctx.createMediaElementSource(video);tape.connect(elG).connect(src);volG.connect(src);
@@ -787,6 +802,7 @@ const kickNote=()=>{
   const n=plan.kit.hits[0].length;return n?` Here: ${count(n,'kick')} found, tuned to ${Math.round(plan.kit.kf)} Hz, ${lowUp()>=1?'low end +'+Math.round(lowUp())+' dB':'low end already strong'}.`:' No kicks found here: only the EQ is active.';
 };
 const snareNote=()=>{
+  if(state.snare.type==='mute'){const n=plan.kit?.hits[1].length;return plan.mute?n?` Here: ${count(n,'snare hit')} taken out.`:'':plan.noMute?' It couldn’t be done here: nothing changes.':' Taking it out…'}
   if(!plan.kit)return plan.delta?' Hits couldn’t be read here.':' Finding the hits…';
   const q=plan.kit,n=q.hits[1].length;return n?` Here: ${count(n,'snare hit')} found, body at ${Math.round(q.sf)} Hz${q.ring>6?', ringing at '+Math.round(q.ringF)+' Hz softened':''}.`:' No snare hits found here: nothing changes.';
 };
@@ -811,7 +827,7 @@ for(const [id,P] of Object.entries(PARTS)){
 }
 function refresh(){
   for(const [id,P] of Object.entries(PARTS)){
-    const {type,amt}=state[id],e=$(P.amt),v=Math.round(amt*100);
+    const {type,amt}=state[id],e=$(P.amt),full=type==='mute',v=Math.min(full?100:200,Math.round(amt*100));if(id==='snare')e.max=full?100:150; // nothing is left to remove past 100%
     for(const t in P.defs)$(P.p+t).setAttribute('aria-pressed',type===t);
     $(P.text).textContent=P.defs[type].text+(type==='off'?'':P.note());e.disabled=type==='off';e.value=v;$(P.amt+'V').textContent=v+'%';
   }
@@ -828,7 +844,7 @@ function refresh(){
 }
 function changed(){
   if(orig&&!busy)setOrig(false);chain.apply(state,plan);refresh();level();remember();
-  const b=live;if(b&&fixes.get(b)?.tight!==state.on.punch)repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e)); // "Tight hits" changes what the other filters hear
+  const b=live;if(b&&fixes.get(b)?.key!==wanted())repair(b).then(()=>{if(live===b)level(0)},e=>console.error(e)); // "Tight hits" and "Mute" change what the other filters hear
 }
 $('pads').onclick=e=>{const b=e.target.closest('.pad');if(!b)return;wake();state.on[b.dataset.id]=!state.on[b.dataset.id];changed()};
 $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const P=PRESETS[b.dataset.p];state.on=pick(P.on);state.kick.type=P.kick;state.snare.type=P.snare;if(!P.on.length)state.rev.type=state.cym.type=state.fx.type='off';else if(state.cym.type==='off')state.cym.type='soft';changed()};
@@ -991,7 +1007,7 @@ function strikes(dt){
   const v=[0,zone(40,110),Math.min(zone(170,320),zone(1500,3500))*1.25,0,zone(8000,15000),zone(3500,8000)];
   v[TOM]=Math.max(0,zone(100,220)-v[KICK]*.6); // the kick spills into the tom range
   const q=plan.kit,now=video.currentTime*1000;
-  if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
+  if(q){for(const i of[KICK,SNARE]){v[i]=slow[i]=0;if(i===SNARE&&plan.mute&&state.snare.type==='mute')continue;if(!video.paused&&now>was&&now-was<300&&q.hits[i-1].some(t=>t>was&&t<=now))hit[i]=1}was=now}
   for(let i=1;i<6;i++){const up=Math.max(0,v[i]-slow[i]);slow[i]+=(v[i]-slow[i])*(1-Math.exp(-dt/.18));const old=hit[i];hit[i]=Math.max(Math.min(1,up*3.2),hit[i]*Math.exp(-dt/.13));if(i>3&&hit[i]-old>.3&&!calm.matches)for(const [a,b,w] of i===4?[[14,27,12]]:[[31,12,17],[98,13,19]])for(let k=0;k<12;k++)sparks.push({x:a+(Math.random()*2-1)*w,y:b,u:(Math.random()-.5)*14,v:-8-Math.random()*22,t:.45})}
   sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
 }

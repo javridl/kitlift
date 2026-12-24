@@ -15,3 +15,5 @@ set of files served by this site: nothing is compiled or minified apart from the
   Licence: OFL 1.1, see fonts/
 - Hit-detection network in lib/drums.js and room-removal network in lib/room.js, trained on E-GMD <https://magenta.tensorflow.org/datasets/e-gmd> by Google Magenta
   Licence: Dataset CC BY 4.0
+- Snare-removal network in lib/snare.js, trained on Swirly Drums <https://github.com/sfzinstruments/karoryfer.swirly-drums>, Big Rusty Drums <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> and Unruly Drums <https://github.com/sfzinstruments/karoryfer.unruly-drums> by Karoryfer Samples, with rhythms and hits from E-GMD
+  Licence: samples CC0, E-GMD CC BY 4.0

@@ -21,6 +21,7 @@
 #d-rec.on{background:var(--ink);color:var(--bg)}
 #d-rec.on i{border-radius:0}
 #d-save{background:var(--ink);color:var(--bg)}
+#d-late{margin:0 16px;padding:8px 0;border-top:var(--line);font-size:14px;line-height:1.25}
 #d-hint{flex:2 1 0;margin:0;color:var(--mute)}
 #drums .tools>div,#drums .tools label{display:flex;align-items:center;gap:10px}
 #d-labels{border:var(--line)}

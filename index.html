@@ -20,18 +20,18 @@
 [hidden]{display:none!important}
 /* two patches of dots, as left behind by a slow screen, and the grain of the paper */
 body{margin:0;color:var(--ink);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cpattern id='p' width='15' height='15' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='7.5' cy='7.5' r='4.5' fill-opacity='.045'/%3E%3C/pattern%3E%3Cellipse cx='50%25' cy='50%25' rx='50%25' ry='50%25' fill='url(%23p)'/%3E%3C/svg%3E") 32vw -4vh/92vw 32vh no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cpattern id='p' width='15' height='15' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='7.5' cy='7.5' r='4.5' fill-opacity='.045'/%3E%3C/pattern%3E%3Cellipse cx='50%25' cy='50%25' rx='50%25' ry='50%25' fill='url(%23p)'/%3E%3C/svg%3E") -28vw 33vh/60vw 28vh no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") var(--bg);font:15px/1.4 "Departure Mono",ui-monospace,Menlo,monospace;overflow-x:clip}
-header,#open,#nopic,.spots,#pp,#status,#time,.blocks,.row,.note,.head>*,section>*,nav,.out{filter:var(--cast)}
+header,#nopic,#pp,.info,.row,.tasks,.note,.head>*,section>*,nav,.out{filter:var(--cast)}
 button{font:inherit;min-height:44px;padding:0 10px;border:0;border-radius:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,.wave:has(:focus-visible){outline:2px solid var(--ink);outline-offset:-2px}
 button:disabled,input:disabled{opacity:.4;cursor:default}
 [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .deck{padding:var(--pt) 16px 0}
-header{display:flex;align-items:center;gap:4px;min-height:58px;border-bottom:var(--line)}
+header{display:flex;align-items:center;gap:8px;min-height:58px;border-bottom:var(--line)}
 h1{font:400 32px/1 "Redaction 50","Bodoni 72",Didot,serif;letter-spacing:-.02em;margin:0;margin-inline-end:auto;white-space:nowrap}
-#open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border:2px solid var(--ink)}
-#open.again{min-height:44px;border-width:1px}
+header button{display:flex;align-items:center;gap:8px}
+#open{border:var(--line);min-height:40px}
 /* home page: the drawing and two big buttons. Everything else belongs to the editor */
-body:not([data-view=edit]) :is(#open,.wave,.bar,.stick>.row,.spots,#nopic,.goback),body:not([data-view=edit]) :is(.dock,main),body[data-view=edit] .home,body[data-view=drums] .deck{display:none!important}
+body:not([data-view=edit]) :is(#open,.player,.info,.row,.tasks,#nopic,.goback,.dock,main),body[data-view=edit] .home,body[data-view=drums] .deck{display:none!important}
 body[data-view=home]{display:block}
 body[data-view=home] .deck{max-width:760px;margin:0 auto;padding-bottom:calc(var(--pb) + 24px);border:0}
 .home{display:grid;gap:14px;margin-top:20px;filter:var(--cast)}
@@ -50,26 +50,33 @@ video{display:block;width:100%;max-height:36vh;max-height:36svh;margin-top:12px;
 .view.dial video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .kit canvas{display:block;width:100%;aspect-ratio:128/76;cursor:pointer;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.35))}
 .view:not(.dial) .kit{max-width:none;margin-top:8px}.view:not(.dial) .kit canvas{display:none}
-/* one button per drum, right under the drawing and joined to it by a line; the row stays when the picture is on screen */
-.spots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.spots button{padding:0 6px;border:var(--line);line-height:1.2;white-space:nowrap}
 #nopic{margin:8px 0;font-size:14px;color:var(--mute)}
-.wave{position:relative;height:49px;margin-top:10px;border-block:var(--line);filter:drop-shadow(1px 1.2px 0 rgb(0 0 0/.12)) drop-shadow(0 1px 1px rgb(0 0 0/.18))}
+/* play and position; on a phone they stay at the top while the controls scroll */
+.player{display:flex;align-items:center;gap:12px;padding:8px 0}
+.wave{flex:1;position:relative;height:49px;border-block:var(--line);filter:drop-shadow(1px 1.2px 0 rgb(0 0 0/.12)) drop-shadow(0 1px 1px rgb(0 0 0/.18))}
 .wave canvas{width:100%;height:100%;display:block}
 .wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.bar{display:flex;align-items:center;gap:14px;padding:12px 0}
-.bar>div{flex:1}
 /* oval hardware-style key */
-#pp{flex:none;width:84px;height:52px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg)}
+#pp{flex:none;width:76px;height:48px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg)}
 #pp svg{display:block;margin:auto}
 #pp:active,#vid:active,#mp3:active{transform:translateY(2px)}
-#status{margin:0;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.read{display:flex;align-items:center;gap:10px;margin-top:4px;color:var(--mute)}
-#time{white-space:nowrap}
-/* bars made of blocks: sound level, amounts, export progress */
-.blocks{flex:1;max-width:220px;height:12px}
-.blocks,.fader input,.prog i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
-.blocks,.fader input{background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) 0)}
+.info{display:flex;align-items:baseline;gap:12px;margin:2px 0 8px;line-height:1.25}
+#status{flex:1;margin:0;overflow-wrap:anywhere}
+#time{white-space:nowrap;color:var(--mute)}
+/* bars made of blocks: amounts, export progress */
+.fader input,.prog i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+.fader input{background:linear-gradient(90deg,var(--ink) var(--p,0%),var(--off) 0)}
+/* the three things to improve: one card each, black when open */
+.tasks{padding:14px 16px 0;max-width:620px;width:100%;margin:0 auto}
+.tasks h2{margin:0 0 10px;font:inherit;font-size:18px;line-height:1.2}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;scroll-margin-top:calc(var(--pt) + 76px)}
+.cards button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;padding:9px 8px 8px;border:2px solid var(--ink);line-height:1.15;text-align:start}
+.cards svg{width:26px;height:26px;grid-row:1/3}
+.cards small{font-size:12px;align-self:end}
+.cards b{font-weight:400;font-size:18px;align-self:start}
+.cards i{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:5px;padding-top:6px;border-top:1px solid;font-style:normal;font-size:12px;white-space:nowrap}
+.cards i::before{content:"";flex:none;width:9px;height:9px;border:1px solid}
+.cards .live i::before{background:currentColor}
 /* cells split by hairlines */
 .row{display:flex;border:var(--line)}
 .row #eye{border-left:var(--line);white-space:nowrap}
@@ -90,6 +97,8 @@ main{padding:16px 16px calc(var(--pb) + 164px);max-width:620px;margin:0 auto}
 .pad[aria-pressed]{background:none;color:var(--mute)}
 .pad[aria-pressed=true]{color:var(--ink)}
 .pad[aria-pressed=true] i{background:var(--ink)}
+.more{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:12px;border:var(--line)}
+.more span:last-child{color:var(--mute)}
 .set.sim{margin-top:0;border-top:0}
 .sim .pad{width:100%;padding:4px 0;margin-bottom:4px;border:0}
 .sim:has([aria-pressed=false])>:not(.pad){display:none}
@@ -106,6 +115,16 @@ label{display:flex;justify-content:space-between}
 .fader input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;background:var(--ink)}
 .fader input::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:0;background:var(--ink)}
 .fader:has(input:focus-visible){outline:2px solid var(--ink)}
+/* on a phone all the parts are in one column; the drawing leaves room for the three cards above the bottom bar */
+@media(max-width:859px){
+  body[data-view=edit] :is(.deck,.stick){display:contents}
+  body[data-view=edit] :is(header,.view,.info,.row,#nopic){margin-left:16px;margin-right:16px}
+  body[data-view=edit] header{padding-top:var(--pt)}
+  body[data-view=edit] .kit{max-width:42vh;max-width:42svh;margin:8px auto 0}
+  .player{position:sticky;top:var(--pt);z-index:2;padding:8px 16px;background:var(--bg)}
+}
+@media(max-width:859px) and (max-height:600px){body[data-view=edit] .kit{max-width:26vh;max-width:26svh}.tasks{padding-top:10px}.tasks h2{display:none}}
+@media(max-width:359px){#goHome span,.cards svg{display:none}.cards button{grid-template-columns:1fr;padding:8px 6px}.cards i{font-size:11px;gap:4px}.row{font-size:14px}.row button{padding:0 5px}}
 /* always at the bottom: reverb, special effects and the downloads */
 .dock{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg)}
 nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:var(--line)}
@@ -121,18 +140,17 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
 .prog{flex:1;height:14px;margin:0 14px}
 .prog i{display:block;height:100%;width:0;background:var(--ink)}
 @media(min-width:860px){
-  body{display:grid;grid-template:'d n' auto 'd o' auto 'd m' 1fr/minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+  body{display:grid;grid-template:'d t' auto 'd m' 1fr/minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
   .deck{grid-area:d;padding:0 28px 28px;border-right:var(--line)}
   .stick{position:sticky;top:0;max-width:760px;margin:0 auto}
-  h1{font-size:46px}header{min-height:80px}
-  video{max-height:54vh}.kit{max-width:calc(48vh*128/76);margin:0 auto}.wave{height:65px}
-  /* the dock opens up at the top of the right column */
-  .dock{display:contents}
-  nav,.out{position:sticky;z-index:2;border:0;border-bottom:var(--line);background:var(--bg);filter:none;box-shadow:1.6px 2.2px 0 rgb(0 0 0/.12)}
-  nav>*,.out>*{filter:var(--cast)}
-  nav{grid-area:n;top:0}nav button{min-height:80px}nav button[aria-pressed=true]{box-shadow:inset 0 -5px 0 var(--ink)}
-  .out{grid-area:o;top:81px;padding:14px 28px;gap:14px}
-  main{grid-area:m;margin:0;width:100%;padding:28px}
+  h1{font-size:46px}header{min-height:80px}#open{min-height:44px;padding:0 14px}
+  video{max-height:54vh}.kit{max-width:calc(48vh*128/76);margin:0 auto}.wave{height:65px}#pp{width:92px;height:56px}
+  .tasks{grid-area:t;max-width:none;padding:24px 28px 0}.tasks h2{font-size:20px;margin-bottom:14px}.cards{gap:14px}
+  .cards button{padding:14px;gap:2px 14px}.cards svg{width:39px;height:39px}.cards small{font-size:14px}.cards b{font-size:22px}.cards i{font-size:14px;margin-top:8px;padding-top:9px}
+  main{grid-area:m;margin:0;width:100%;max-width:none;padding:24px 28px 190px}
+  /* the bar at the bottom belongs to the right column */
+  .dock{position:sticky;inset:auto auto 0;grid-column:2;grid-row:1/3;align-self:end}
+  .out{padding:14px 28px;gap:14px}
 }
 /* a new panel settles in steps, like a slow refresh */
 @media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:ink .28s steps(4)}@keyframes ink{from{opacity:.15;filter:blur(1.5px)}to{opacity:1;filter:none}}}
@@ -140,12 +158,11 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
 </head>
 <body data-view="home">
 <div class="deck"><div class="stick">
-  <header><h1>Kitlift</h1><button class="goback" id="goHome"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Home</button></header>
-  <button id="open"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 11V4H5V3h2V1h2v2h2v1H9v7zM4 4h1v1H4zM11 4h1v1h-1zM1 10h2v3h10v-3h2v5H1z" fill="currentColor"/></svg><span>Upload your video or audio</span></button>
+  <header><h1>Kitlift</h1><button id="open"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M7 11V4H5V3h2V1h2v2h2v1H9v7zM4 4h1v1H4zM11 4h1v1h-1zM1 10h2v3h10v-3h2v5H1z" fill="currentColor"/></svg><span>Upload</span></button><button class="goback" id="goHome" aria-label="Home"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg><span>Home</span></button></header>
   <input type="file" id="file" hidden>
   <div class="view dial" id="screen">
     <video id="video" playsinline loop></video>
-    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas><div class="spots" role="group" aria-label="Drums"><button id="t-snare" data-go="snare">Snare</button><button id="t-kick" data-go="kick">Kick</button><button id="t-cymbals" data-go="cymbals">Cymbals</button></div></div>
+    <div class="kit"><canvas id="kit" role="img" aria-label="Dot-matrix drum kit that moves with the sound"></canvas></div>
   </div>
   <div class="home">
     <button class="big" id="goUp"><svg width="52" height="52" viewBox="0 0 13 13" aria-hidden="true"><path d="M6 0h1v9H6zM5 1h3v1H5zM4 2h1v1H4zM8 2h1v1H8zM3 3h1v1H3zM9 3h1v1H9zM0 8h1v4H0zM12 8h1v4h-1zM0 11h13v1H0z" fill="currentColor"/></svg><span>Enhance drum recording<small>Upload a video or audio file and make it sound better.</small></span></button>
@@ -154,9 +171,14 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
     <button id="goDemo">Hear what it does on a demo beat</button>
   </div>
   <p id="nopic" hidden>This browser can’t show the picture, but it will be in the file you download.</p>
-  <div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
-  <div class="bar"><button id="pp" aria-label="Play"></button><div><p id="status" role="status">Preparing the demo beat…</p><div class="read"><span id="time">0:00</span><div class="blocks" id="meter" role="presentation"></div></div></div></div>
+  <div class="player"><button id="pp" aria-label="Play"></button><div class="wave"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div></div>
+  <div class="info"><p id="status" role="status">Preparing the demo beat…</p><span id="time">0:00</span></div>
   <div class="row"><div class="seg" role="group" aria-label="Compare"><button id="orig" aria-pressed="false">Original</button><button id="filt" aria-pressed="true">Processed</button></div><button id="eye" hidden>Hide video</button></div>
+</div></div>
+<div class="tasks" role="group" aria-labelledby="ask"><h2 id="ask">What do you want to improve?</h2><div class="cards" id="cards">
+  <button id="t-sound" data-go="sound"><svg viewBox="0 0 13 13" aria-hidden="true"><path d="M1 5h1v3H1zM3 3h1v7H3zM5 0h1v13H5zM7 4h1v5H7zM9 1h1v11H9zM11 5h1v3h-1z" fill="currentColor"/></svg><small>Enhance</small><b>Audio</b><i id="now-sound"></i></button>
+  <button id="t-snare" data-go="snare"><svg viewBox="0 0 13 13" aria-hidden="true"><path d="M1 5h11v1H1zM0 6h1v5H0zM12 6h1v5h-1zM1 7h11v1H1zM1 11h11v1H1zM3 8h1v3H3zM6 8h1v3H6zM9 8h1v3H9zM1 0h1v1H1zM2 1h1v1H2zM3 2h1v1H3zM4 3h1v1H4zM11 0h1v1h-1zM10 1h1v1h-1zM9 2h1v1H9zM8 3h1v1H8z" fill="currentColor"/></svg><small>Enhance</small><b>Snare</b><i id="now-snare"></i></button>
+  <button id="t-kick" data-go="kick"><svg viewBox="0 0 13 13" aria-hidden="true"><path d="M4 0h5v1H4zM2 1h2v1H2zM9 1h2v1H9zM1 2h1v2H1zM11 2h1v2h-1zM0 4h1v5H0zM12 4h1v5h-1zM1 9h1v2H1zM11 9h1v2h-1zM2 11h2v1H2zM9 11h2v1H9zM4 12h5v1H4zM5 5h3v3H5z" fill="currentColor"/></svg><small>Enhance</small><b>Kick</b><i id="now-kick"></i></button>
 </div></div>
 <div class="dock">
 <nav aria-label="Effects" id="tabs"><button id="t-reverb" data-go="reverb">Reverb</button><button id="t-effects" data-go="effects"><svg width="24" height="24" viewBox="0 0 11 11" aria-hidden="true"><path d="M0 10h1v1H0zM1 9h1v1H1zM2 8h1v1H2zM3 7h1v1H3zM4 6h1v1H4zM5 5h1v1H5zM8 1h1v5H8zM6 3h5v1H6zM3 0h1v3H3zM2 1h3v1H2zM9 7h1v3H9zM8 8h3v1H8z" fill="currentColor"/></svg>FX</button></nav>
@@ -169,12 +191,13 @@ nav button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 
 </div>
 </div>
 <main id="panel">
-  <div class="head" id="head"><h2 id="part"></h2><button id="t-sound" data-go="sound"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Back to mix</button></div>
-  <section id="sound" aria-label="Mix">
+  <div class="head" id="head"><h2 id="part"></h2><button data-go="sound"><svg width="14" height="14" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v1H3zM2 1h1v1H2zM1 2h1v1H1zM0 3h7v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3z" fill="currentColor"/></svg>Back to audio</button></div>
+  <section id="sound" aria-label="Audio">
     <div class="seg" id="presets" role="group" aria-label="Presets"></div>
     <div class="pads" id="pads"></div>
     <div class="set"><label for="amount"><span>Intensity</span><span id="amountV"></span></label>
     <div class="fader"><button data-for="amount" data-d="-1" aria-label="Intensity: less">−</button><input type="range" id="amount" min="50" max="150" step="5"><button data-for="amount" data-d="1" aria-label="Intensity: more">+</button></div></div>
+    <button class="more" id="t-cymbals" data-go="cymbals"><span>Cymbals</span><span><span id="now-cymbals"></span> →</span></button>
   </section>
   <section id="kick" aria-label="Kick" hidden>
     <div class="seg" id="kicks" role="group" aria-label="Kick character"></div>
@@ -791,7 +814,7 @@ function load(f){
   if(!/^(video|audio)\//.test(f.type)&&!/\.(mov|qt|mp4|m4v|m4a|mp3|wav|aac|webm|mkv|ogg|flac)$/i.test(f.name)){const t='This file doesn’t look like video or audio.';$('homeNote').textContent=t;return say(t)}
   $('homeNote').textContent='';
   state.hide=true; // every new file starts with the picture hidden: sound first
-  $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;if(f!==demoFile)page('edit');
+  $('keep').hidden=true;file=f;movie=movieP=audioP=null;audioOnly=false;$('nopic').hidden=true;if(f!==demoFile){page('edit');showTab('sound');scrollTo(0,0)}
   setLive(null);peaks=null;
   if(isMovie(f)){movieP=openMovie(f);movieP.then(m=>{if(file!==f)return;movie=m;if(video.readyState&&!video.videoWidth)noPicture();refresh()},e=>console.warn(e))}
   // some browsers refuse the "quicktime" label even when they can read the content
@@ -845,14 +868,17 @@ addEventListener('dragleave',()=>$('screen').classList.remove('drag'));
 addEventListener('drop',e=>{e.preventDefault();$('screen').classList.remove('drag');load(e.dataTransfer.files[0])});
 
 /* ---------- controls ---------- */
-const TABS={sound:'Mix',kick:'Kick',snare:'Snare',cymbals:'Cymbals',reverb:'Reverb',effects:'FX'};
+const TABS={sound:'Audio',kick:'Kick',snare:'Snare',cymbals:'Cymbals',reverb:'Reverb',effects:'FX'};
 const showTab=t=>{
-  state.tab=t;$('head').hidden=t==='sound';$('part').textContent=TABS[t];drawn='';
+  state.tab=t;$('head').hidden=['sound','snare','kick'].includes(t);$('part').textContent=TABS[t];drawn='';
   for(const x in TABS)$(x).hidden=x!==t;
   for(const b of document.querySelectorAll('[data-go]'))b.setAttribute('aria-pressed',b.dataset.go===t);
 };
-// choosing the open part again goes back to the mix
-const go=t=>{const b=$('t-'+t);showTab(t===state.tab?'sound':t);remember();if(state.tab!=='sound')$('panel').scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'});else if(t==='sound'&&document.activeElement===b)$('orig').focus({preventScroll:true})};
+// choosing Reverb or FX again closes them; on a phone the page moves so that the controls are in view
+const go=t=>{
+  showTab(t===state.tab&&(t==='reverb'||t==='effects')?'sound':t);remember();
+  if(!matchMedia('(min-width:860px)').matches)$('cards').scrollIntoView({behavior:calm.matches?'auto':'smooth'});
+};
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>go(b.dataset.go);
 $('eye').onclick=()=>{state.hide=!state.hide;refresh();remember()};
 // settings stay in this browser, for next time
@@ -916,7 +942,11 @@ function refresh(){
   $('mp3').disabled=busy||!downloads||!live;
   const pic=video.videoWidth>0;$('screen').classList.toggle('dial',state.hide||!pic);$('eye').hidden=!pic;$('eye').textContent=state.hide?'Show video':'Hide video';
   $('vid').disabled=busy||!downloads||!(canCopy()||video.videoWidth&&window.MediaRecorder);
-  const mine=!!file&&file!==demoFile;$('open').classList.toggle('again',mine);$('open').lastElementChild.textContent=mine?'Upload another file':'Upload your video or audio';
+  $('open').lastElementChild.textContent=file&&file!==demoFile?'New file':'Upload';
+  const set=Object.keys(PRESETS).find(n=>$('presets').querySelector('[data-p='+n+']').getAttribute('aria-pressed')==='true')||'Custom',now={sound:set,snare:state.snare.type==='off'?'':SNARES[state.snare.type].name,kick:state.kick.type==='off'?'':KICKS[state.kick.type].name};
+  for(const [t,id] of[['snare','simS'],['kick','simK']])if(state[id].on)now[t]=now[t]?now[t]+'+sim':'Simulated';
+  for(const t in now){$('now-'+t).textContent=now[t]||'Off';$('t-'+t).classList.toggle('live',!!now[t]&&now[t]!=='Off')}
+  $('now-cymbals').textContent=CYMS[state.cym.type].name;
   for(const id of['open','goHome','orig','filt','pp','seek'])$(id).disabled=busy;
   for(const id of['amount','thump','snap','tame','wet','crazy','simKA','simSA']){const e=$(id);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');for(const b of document.querySelectorAll('[data-for='+id+']'))b.disabled=e.disabled||(b.dataset.d<0?+e.value<=+e.min:+e.value>=+e.max)}
   $('stop').hidden=!cancel;$('prog').hidden=!busy;$('vid').hidden=$('mp3').hidden=busy;
@@ -1039,11 +1069,11 @@ function overview(b){
   for(let i=0;i<N;i++){let m=0;for(let j=Math.floor(i*w),e=Math.floor((i+1)*w);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));out.push(m);top=Math.max(top,m)}
   peaks=out.map(v=>v/top);drawn='';
 }
-const cv=$('wave'),g2=cv.getContext('2d'),wave=new Float32Array(2048);
+const cv=$('wave'),g2=cv.getContext('2d');
 const size=()=>{const d=devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;drawn=''};
 const ro=new ResizeObserver(size);ro.observe(cv);
 const INK='#121212',PAPER='#fdfdfc',GREY='#cfcfcb'; // as in the style sheet
-let drawn='',vu=0,last=0;
+let drawn='',last=0;
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 $('seek').oninput=e=>{if(video.duration)video.currentTime=e.target.value/1000*video.duration};
 function drawWave(at){
@@ -1095,17 +1125,12 @@ function strikes(dt){
   sparks=sparks.filter(p=>(p.t-=dt)>0).slice(-90);for(const p of sparks){p.x+=p.u*dt;p.y+=p.v*dt}
 }
 function drawKit(){
-  const key=view+hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
+  const lit={snare:[SNARE],kick:[KICK],cymbals:[HAT,CRASH]}[view==='edit'&&state.tab],key=view+lit+hit.reduce((a,v)=>a+Math.round(v*12)+',','')+sparks.length;if(key===still&&!sparks.length)return;still=key;
   const d=devicePixelRatio||1,W=kc.width/d,s=W/GW,q=Math.max(1,s*.8);kg.setTransform(d,0,0,d,0,0);kg.clearRect(0,0,W,kc.height/d);
-  const dots=(ox,oy)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b)kg.fillRect(x*s+ox,y*s+oy,q,q);for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
-  kg.fillStyle=GREY;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;kg.fillStyle=INK;dots(0,0); // offset shadow, as on LCD displays
-  // straight lines from each drum to its button
-  if(view==='edit')for(const l of[[33,43,33,GH],[64,49,64,GH],[108,14,121,14,121,GH]])for(const [ink,w,o] of[[PAPER,5,0],[GREY,1.4,1],[INK,1.4,0]]){
-    kg.strokeStyle=ink;kg.lineWidth=w;kg.beginPath();for(let i=0;i<l.length;i+=2)kg[i?'lineTo':'moveTo'](l[i]*s+o*1.6,l[i+1]*s+o*2.2);kg.stroke();
-    if(ink===INK){kg.fillStyle=PAPER;kg.fillRect(l[0]*s-4,l[1]*s-4,8,8);kg.strokeRect(l[0]*s-4,l[1]*s-4,8,8)}
-  }
+  const dots=(ox,oy,ink)=>{for(const [x,y,id,l,b] of cells)if(l+(id<6&&!calm.matches?hit[id]*.6:0)>b){if(ink)kg.fillStyle=!lit||lit.includes(id)?INK:'#b4b4af';kg.fillRect(x*s+ox,y*s+oy,q,q)}if(ink)kg.fillStyle=INK;for(const p of sparks)if(p.y>0)kg.fillRect(Math.round(p.x)*s+ox,Math.round(p.y)*s+oy,q,q)};
+  kg.fillStyle=GREY;kg.globalAlpha=.55;dots(s*.7,s*.9);kg.globalAlpha=1;dots(0,0,true); // offset shadow, as on LCD displays; the drum being improved stays black, the others fade
 }
-// tapping a drum opens its tab, or the drums from the home page
+// tapping a drum opens its controls, or the drums from the home page
 kc.onclick=e=>{if(view==='home')return page('drums');const b=kc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*GW,y=(e.clientY-b.top)/b.height*GH;let best=null,d0=30;for(const c of cells){if(c[2]>5)continue;const d=(c[0]-x)**2+(c[1]-y)**2;if(d<=d0){d0=d;best=c[2]}}const t={[KICK]:'kick',[SNARE]:'snare',[HAT]:'cymbals',[CRASH]:'cymbals'}[best];if(t)go(t)};
 function frame(now=0){
   requestAnimationFrame(frame);if(view==='drums')return;alive(performance.now());follow();
@@ -1113,10 +1138,6 @@ function frame(now=0){
   drawWave(at);
   const t=dur?clock(video.currentTime)+'/'+clock(dur):'0:00';if($('time').textContent!==t){$('time').textContent=t;$('seek').value=Math.round(at*1000);$('seek').setAttribute('aria-valuetext',t)}
   const dt=Math.min(.1,(now-last)/1000);last=now;
-  an.getFloatTimeDomainData(wave);let e=0;for(const v of wave)e+=v*v;
-  const want=clamp(1+dB(Math.sqrt(e/wave.length))/42,0,1); // bar from -42 to 0 dBFS
-  vu+=(want-vu)*(1-Math.exp(-dt/(want>vu?.03:.16)));
-  $('meter').style.setProperty('--p',Math.round(vu*50)*2+'%');
   if($('screen').classList.contains('dial')){strikes(dt);drawKit()}
 }
 
